@@ -270,9 +270,7 @@ export const ICON_CHEVRON_DOWN = `<svg width="12" height="12" viewBox="0 0 24 24
 
 export const ICON_CHEVRON_RIGHT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
 
-export const ICON_COMMUNITY = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>`;
 
-export const ICON_SPONSOR = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-8.5C1 9.1 2.7 5 6.5 5c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3C21.3 5 23 9.1 21.2 12.5 19 16.5 12 21 12 21z"/></svg>`;
 
 export const ICON_WIN_MIN = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
 
@@ -395,18 +393,9 @@ export const MODAL_INNER_SCROLL_SELECTORS = [
   ".note-preview-box",
   ".group-knowledge-body",
   ".settings-tab-body",
-  ".welfare-modal-scroll",
 ];
 
 export const QUOTA_HOVER_DELAY_MS = 2000;
-
-export const WELFARE_SEEN_LOTTERY_KEY = "maam_welfare_seen_lottery_v1";
-
-export const SPONSOR_BANNER_DISMISS_KEY = "maam_sponsor_banner_dismiss_v1";
-
-export const SPONSOR_BANNER_HIDDEN_KEY = "maam_sponsor_banner_hidden_v1";
-
-export const SPONSOR_BANNER_DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const BRAIN_PROTOCOL_PROVIDERS: ReadonlySet<ProviderId> = new Set([
   "muse",
@@ -428,6 +417,5 @@ export const INPUT_FORM_MODAL_KINDS: ReadonlySet<ModalMode["kind"]> = new Set([
   "proxy-pool",
   "group-knowledge",
   "note-editor",
-  "welfare",
 ]);
 

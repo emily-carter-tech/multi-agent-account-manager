@@ -1,7 +1,7 @@
 // 前端内部类型定义（第一阶段模块化从 main.ts 拆出）
 // 仅包含类型，运行时会被完全擦除。
 
-import type { AccountKey, AccountRecord, BrowserBridgeStatus, CloudSyncConfigQrResult, CloudSyncProvider, CommunityQrInfo, ComputerUseApprovalMode, DesktopPermissionStatus, DesktopQueueStatus, DiagnosticPreview, DiagnosticSubmitResult, ExportSyncBundleResponse, ExternalAgentKind, GatewayRoutingStrategy, GroupAutomationConfig, GroupChatRecord, GroupMemberRole, GroupRelayTemplateStep, GroupSharedSkill, ImChannelConfig, ImChannelRuntimeStatus, ImWechatQrStartResult, LanSyncShareInfo, LocalGatewayPoolTestResult, LocalGatewayStatus, LocalMcpStatus, McpToolTestResult, McpTransportKind, ProviderId, ProxyTestResult, SelfHostedDeviceInfo, SiteAdaptersSnapshot, SpecialThanksInfo, SubscriptionNode, SyncImportSummary } from "../types";
+import type { AccountKey, AccountRecord, BrowserBridgeStatus, CloudSyncConfigQrResult, CloudSyncProvider, ComputerUseApprovalMode, DesktopPermissionStatus, DesktopQueueStatus, DiagnosticPreview, DiagnosticSubmitResult, ExportSyncBundleResponse, ExternalAgentKind, GatewayRoutingStrategy, GroupAutomationConfig, GroupChatRecord, GroupMemberRole, GroupRelayTemplateStep, GroupSharedSkill, ImChannelConfig, ImChannelRuntimeStatus, ImWechatQrStartResult, LanSyncShareInfo, LocalGatewayPoolTestResult, LocalGatewayStatus, LocalMcpStatus, McpToolTestResult, McpTransportKind, ProviderId, ProxyTestResult, SelfHostedDeviceInfo, SiteAdaptersSnapshot, SubscriptionNode, SyncImportSummary } from "../types";
 
 export type BatchCookieItemDraft = {
   alias: string;
@@ -105,7 +105,6 @@ export type ModalMode =
       relaySaving?: boolean;
       relayError?: string;
       relaySavedMsg?: string;
-      ipSponsorsOpen?: boolean;
     }
   | {
       kind: "group";
@@ -362,31 +361,6 @@ export type ModalMode =
       error?: string;
     }
   | { kind: "update" }
-  | { kind: "community"; loading: boolean; data: CommunityQrInfo | null; error?: string }
-  | { kind: "thanks"; loading: boolean; data: SpecialThanksInfo | null; error?: string }
-  | {
-      kind: "sponsors";
-      category: string;
-      loading: boolean;
-      error?: string;
-    }
-  | {
-      kind: "welfare";
-      tab: "lottery" | "wins";
-      loading: boolean;
-      joining?: boolean;
-      refreshingPro?: boolean;
-      claimingWinId?: string;
-      revealedWinIds?: string[];
-      emailDraft: string;
-      emailCodeDraft: string;
-      emailSending?: boolean;
-      emailBinding?: boolean;
-      emailHint?: string;
-      message?: string;
-      error?: string;
-    }
-  | { kind: "sponsor" }
   | { kind: "cue-auth"; providerId?: ProviderId; uuid: string }
   | {
       kind: "custom-provider";

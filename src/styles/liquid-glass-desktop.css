@@ -399,9 +399,7 @@
 :root[data-platform="windows"] .wx-desktop .wx-rail.wx-split-right-rail.lg-dock-rail,
 :root[data-platform="windows"] .wx-desktop .wx-stage,
 :root[data-platform="windows"] .wx-desktop .glass-topbar,
-:root[data-platform="windows"] .wx-desktop .glass-split-left-card,
-:root[data-platform="windows"] .wx-desktop .sponsor-banner-strip,
-:root[data-platform="windows"] .wx-desktop .sidebar-sponsor-zone {
+:root[data-platform="windows"] .wx-desktop .glass-split-left-card {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -424,9 +422,7 @@
 :root[data-perf-mode="true"] .wx-desktop .glass-topbar,
 :root[data-perf-mode="true"] .wx-desktop .glass-split-left-card,
 :root[data-perf-mode="true"] .wx-desktop > .inline-modal .modal-card,
-:root[data-perf-mode="true"] .wx-desktop .wx-plus-menu,
-:root[data-perf-mode="true"] .wx-desktop .sponsor-banner-strip,
-:root[data-perf-mode="true"] .wx-desktop .sidebar-sponsor-zone {
+:root[data-perf-mode="true"] .wx-desktop .wx-plus-menu {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
