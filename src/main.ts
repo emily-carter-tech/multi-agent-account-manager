@@ -30924,7 +30924,15 @@ async function bootstrap(): Promise<void> {
   window.addEventListener("resize", handleDesktopLayoutChange);
   window.visualViewport?.addEventListener("resize", handleDesktopLayoutChange);
   requestAnimationFrame(handleDesktopLayoutChange);
-  void refreshProxyHealth(snapshot.selectedProviderId);
+  const runInitialProxyHealthCheck = () => {
+    if (!snapshot) return;
+    void refreshProxyHealth(snapshot.selectedProviderId);
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(runInitialProxyHealthCheck, { timeout: 1500 });
+  } else {
+    window.setTimeout(runInitialProxyHealthCheck, 1000);
+  }
   setTimeout(() => {
     void runCheckForUpdates(true);
   }, 3000);
