@@ -78,7 +78,6 @@ import type {
   AppearanceDensity,
   BrowserBridgeStatus,
   CachedMediaPayload,
-  CommunityQrInfo,
   ComputerUseApprovalMode,
   DesktopControlProgressPayload,
   DesktopPermissionStatus,
@@ -110,10 +109,7 @@ import type {
   CloudSyncConfigQrResult,
   CloudSyncProvider,
   LanSyncShareInfo,
-  LotteryCurrentPayload,
-  LotteryWinItem,
   ManagerSnapshot,
-  MyWinsPayload,
   NotificationClickTarget,
   LocalMcpStatus,
   LocalGatewayPoolTestResult,
@@ -129,9 +125,6 @@ import type {
   QuotaDetail,
   SelfHostedDeviceInfo,
   SiteAdaptersSnapshot,
-  SpecialThanksInfo,
-  SponsorItem,
-  SponsorsPayload,
   SubscriptionNode,
   SyncImportSummary,
   ThemeMode,
@@ -331,7 +324,6 @@ export type ModalMode =
       relaySaving?: boolean;
       relayError?: string;
       relaySavedMsg?: string;
-      ipSponsorsOpen?: boolean;
     }
   | {
       kind: "group";
@@ -588,31 +580,6 @@ export type ModalMode =
       error?: string;
     }
   | { kind: "update" }
-  | { kind: "community"; loading: boolean; data: CommunityQrInfo | null; error?: string }
-  | { kind: "thanks"; loading: boolean; data: SpecialThanksInfo | null; error?: string }
-  | {
-      kind: "sponsors";
-      category: string;
-      loading: boolean;
-      error?: string;
-    }
-  | {
-      kind: "welfare";
-      tab: "lottery" | "wins";
-      loading: boolean;
-      joining?: boolean;
-      refreshingPro?: boolean;
-      claimingWinId?: string;
-      revealedWinIds?: string[];
-      emailDraft: string;
-      emailCodeDraft: string;
-      emailSending?: boolean;
-      emailBinding?: boolean;
-      emailHint?: string;
-      message?: string;
-      error?: string;
-    }
-  | { kind: "sponsor" }
   | { kind: "cue-auth"; providerId?: ProviderId; uuid: string }
   | {
       kind: "custom-provider";
@@ -1932,8 +1899,6 @@ const ICON_PANEL_RIGHT_OPEN = `<svg width="15" height="15" viewBox="0 0 24 24" f
 const ICON_PANEL_RIGHT_CLOSE = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/><polyline points="10 9 13 12 10 15"/></svg>`;
 const ICON_CHEVRON_DOWN = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 const ICON_CHEVRON_RIGHT = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
-const ICON_COMMUNITY = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-6"/></svg>`;
-const ICON_SPONSOR = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-8.5C1 9.1 2.7 5 6.5 5c2.2 0 4 1.2 5.5 3 1.5-1.8 3.3-3 5.5-3C21.3 5 23 9.1 21.2 12.5 19 16.5 12 21 12 21z"/></svg>`;
 const ICON_WIN_MIN = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4"><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
 const ICON_WIN_MAX = `<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>`;
 const ICON_WIN_CLOSE = `<svg width="10" height="10" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5"/></svg>`;
@@ -3557,7 +3522,6 @@ const MODAL_INNER_SCROLL_SELECTORS = [
   ".note-preview-box",
   ".group-knowledge-body",
   ".settings-tab-body",
-  ".welfare-modal-scroll",
 ];
 
 function modalOverlayClass(): string {
@@ -4153,1260 +4117,7 @@ function renderGroupAvatarGrid(
   return `<div class="wx-group-grid count-${members.length} ${sizeClass}">${cells}</div>`;
 }
 
-async function openCommunityModal(force = false): Promise<void> {
-  await setModal({ kind: "community", loading: true, data: null });
-  try {
-    const data = await invoke<CommunityQrInfo>("get_community_qr", { force });
-    if (modal.kind === "community") {
-      modal = { kind: "community", loading: false, data };
-      rerenderPreservingScroll();
-    }
-  } catch (err) {
-    if (modal.kind === "community") {
-      modal = { kind: "community", loading: false, data: null, error: String(err) };
-      rerenderPreservingScroll();
-    }
-  }
-}
-
-async function openSpecialThanksModal(force = false): Promise<void> {
-  await setModal({ kind: "thanks", loading: true, data: null });
-  try {
-    const data = await invoke<SpecialThanksInfo>("get_special_thanks", { force });
-    if (modal.kind === "thanks") {
-      modal = { kind: "thanks", loading: false, data };
-      rerenderPreservingScroll();
-    }
-  } catch (_err) {
-    if (modal.kind === "thanks") {
-      modal = {
-        kind: "thanks",
-        loading: false,
-        data: {
-          title: "特别感谢",
-          subtitle: "感谢每一位赞赏与支持「叠号」的朋友",
-          footerTip: "排名不分先后，名单持续更新中；头像与昵称从远端配置实时同步。",
-          updatedAt: null,
-          qq: [],
-          wechat: [],
-          alipay: [],
-          binance: [],
-          source: "fallback"
-        }
-      };
-      rerenderPreservingScroll();
-    }
-  }
-}
-
-const WELFARE_SEEN_LOTTERY_KEY = "maam_welfare_seen_lottery_v1";
-const seenSponsorImpressions = new Set<string>();
-
 let topbarRefreshing = false;
-
-const welfareState: {
-  loaded: boolean;
-  loading: boolean;
-  sponsors: SponsorsPayload | null;
-  lottery: LotteryCurrentPayload | null;
-  myWins: LotteryWinItem[];
-  unclaimedCount: number;
-} = {
-  loaded: false,
-  loading: false,
-  sponsors: null,
-  lottery: null,
-  myWins: [],
-  unclaimedCount: 0,
-};
-
-function trackSponsorImpressions(items: SponsorItem[], slot: "welfare" | "proxy_pool" | "banner" | "sidebar_card"): void {
-  const prefix =
-    slot === "proxy_pool"
-      ? "sp.pp.imp."
-      : slot === "banner"
-        ? "sp.bn.imp."
-        : slot === "sidebar_card"
-          ? "sp.sb.imp."
-          : "sp.imp.";
-  for (const sp of items) {
-    if (!sp?.id) continue;
-    const key = `${prefix}${sp.id}`;
-    if (seenSponsorImpressions.has(key)) continue;
-    seenSponsorImpressions.add(key);
-    trackFeature(key);
-  }
-}
-
-function isSponsorInSlot(item: SponsorItem, slot: "welfare" | "proxy_pool" | "banner" | "sidebar_card"): boolean {
-  const pls = Array.isArray(item.placements) && item.placements.length > 0 ? item.placements : ["welfare"];
-  if (slot === "welfare") {
-    return pls.includes("welfare") || pls.includes("sponsor_page");
-  }
-  return pls.includes(slot);
-}
-
-function getActiveWelfareSponsors(): SponsorItem[] {
-  const sp = welfareState.sponsors;
-  if (!sp || !sp.enabled || !Array.isArray(sp.items) || sp.items.length === 0) return [];
-  return sp.items.filter((it) => it.enabled !== false && isSponsorInSlot(it, "welfare"));
-}
-
-function getActiveProxyPoolSponsors(): SponsorItem[] {
-  const sp = welfareState.sponsors;
-  if (!sp || !sp.enabled || !Array.isArray(sp.items) || sp.items.length === 0) return [];
-  return sp.items.filter((it) => it.enabled !== false && isSponsorInSlot(it, "proxy_pool"));
-}
-
-function getActiveBannerSponsors(): SponsorItem[] {
-  const sp = welfareState.sponsors;
-  if (!sp || !sp.enabled || !Array.isArray(sp.items) || sp.items.length === 0) return [];
-  return sp.items.filter((it) => it.enabled !== false && isSponsorInSlot(it, "banner"));
-}
-
-function getActiveSidebarSponsors(): SponsorItem[] {
-  const sp = welfareState.sponsors;
-  if (!sp || !sp.enabled || !Array.isArray(sp.items) || sp.items.length === 0) return [];
-  return sp.items.filter((it) => it.enabled !== false && isSponsorInSlot(it, "sidebar_card"));
-}
-
-function isSponsorBannerDismissible(): boolean {
-  return Boolean(welfareState.sponsors?.bannerDismissible);
-}
-
-function getSponsorSidebarLayout(): "carousel" | "dual" {
-  return welfareState.sponsors?.sidebarLayout === "dual" ? "dual" : "carousel";
-}
-
-const SPONSOR_BANNER_DISMISS_KEY = "maam_sponsor_banner_dismiss_v1";
-const SPONSOR_BANNER_HIDDEN_KEY = "maam_sponsor_banner_hidden_v1";
-const SPONSOR_BANNER_DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-let sponsorBannerDismissed = false;
-let sponsorBannerIndex = 0;
-let sponsorBannerHoverPaused = false;
-let sponsorBannerTimer: number | null = null;
-let sponsorBannerTimerKey = "";
-
-let sponsorSidebarIndex = 0;
-let sponsorSidebarHoverPaused = false;
-let sponsorSidebarTimer: number | null = null;
-let sponsorSidebarTimerKey = "";
-
-function getSponsorSlideDurationMs(item?: SponsorItem): number {
-  const customSec = Number(item?.durationSec ?? 0);
-  if (Number.isFinite(customSec) && customSec >= 2) {
-    return Math.min(120, Math.round(customSec)) * 1000;
-  }
-  const globalSec = Number(welfareState.sponsors?.carouselIntervalSec ?? 6);
-  const clamped = Number.isFinite(globalSec) && globalSec >= 2 ? Math.min(120, Math.round(globalSec)) : 6;
-  return clamped * 1000;
-}
-
-function isSponsorBannerPermanentlyHidden(): boolean {
-  try {
-    return localStorage.getItem(SPONSOR_BANNER_HIDDEN_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function setSponsorBannerPermanentlyHidden(hidden: boolean): void {
-  try {
-    if (hidden) {
-      localStorage.setItem(SPONSOR_BANNER_HIDDEN_KEY, "1");
-    } else {
-      localStorage.removeItem(SPONSOR_BANNER_HIDDEN_KEY);
-      localStorage.removeItem(SPONSOR_BANNER_DISMISS_KEY);
-    }
-  } catch {
-  }
-  sponsorBannerDismissed = hidden;
-  if (hidden) {
-    syncSponsorBannerRotation(0);
-    syncSponsorSidebarRotation(0);
-  }
-  lastSyncedDesktopLayoutKey = "";
-  rerenderPreservingScroll();
-  syncDesktopLeftPaneWidthToBackend(true);
-}
-
-function dismissSponsorBannerTemporarily(items: SponsorItem[]): void {
-  if (!isSponsorBannerDismissible()) return;
-  sponsorBannerDismissed = true;
-  try {
-    const payload = {
-      until: Date.now() + SPONSOR_BANNER_DISMISS_TTL_MS,
-      ids: items.map((it) => it.id).filter(Boolean),
-    };
-    localStorage.setItem(SPONSOR_BANNER_DISMISS_KEY, JSON.stringify(payload));
-  } catch {
-  }
-}
-
-function isSponsorBannerSuppressed(items: SponsorItem[]): boolean {
-  if (items.length === 0) return true;
-  if (!isSponsorBannerDismissible()) return false;
-  if (sponsorBannerDismissed || isSponsorBannerPermanentlyHidden()) return true;
-  try {
-    const raw = localStorage.getItem(SPONSOR_BANNER_DISMISS_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { until?: number; ids?: string[] };
-    if (!parsed || typeof parsed.until !== "number" || Date.now() >= parsed.until) {
-      localStorage.removeItem(SPONSOR_BANNER_DISMISS_KEY);
-      return false;
-    }
-    const seenIds = new Set(Array.isArray(parsed.ids) ? parsed.ids : []);
-    const hasNewSponsor = items.some((it) => it.id && !seenIds.has(it.id));
-    return !hasNewSponsor;
-  } catch {
-    return false;
-  }
-}
-
-function getVisibleBannerSponsors(): SponsorItem[] {
-  const items = getActiveBannerSponsors();
-  return isSponsorBannerSuppressed(items) ? [] : items;
-}
-
-function getVisibleSidebarSponsors(): SponsorItem[] {
-  const items = getActiveSidebarSponsors();
-  return isSponsorBannerSuppressed(items) ? [] : items;
-}
-
-function getVisibleBannerSponsorsForMode(mode: "desktop" | "mobile"): SponsorItem[] {
-  const direct = getVisibleBannerSponsors();
-  if (direct.length > 0) return direct;
-  return mode === "mobile" ? getVisibleSidebarSponsors() : [];
-}
-
-function currentBannerMode(): "desktop" | "mobile" {
-  return snapshot && isMobilePlatform(snapshot.platform) ? "mobile" : "desktop";
-}
-
-function syncSponsorBannerRotation(itemCount: number, forceRestart = false): void {
-  if (itemCount <= 1) {
-    if (sponsorBannerTimer !== null) {
-      window.clearTimeout(sponsorBannerTimer);
-      sponsorBannerTimer = null;
-    }
-    sponsorBannerTimerKey = "";
-    return;
-  }
-  const items = getVisibleBannerSponsorsForMode(currentBannerMode());
-  if (items.length <= 1) {
-    syncSponsorBannerRotation(0);
-    return;
-  }
-  const curIdx = sponsorBannerIndex % items.length;
-  const curItem = items[curIdx];
-  const delayMs = getSponsorSlideDurationMs(curItem);
-  const key = `${curIdx}|${curItem?.id ?? ""}|${delayMs}|${items.length}`;
-  if (!forceRestart && sponsorBannerTimer !== null && sponsorBannerTimerKey === key) {
-    return;
-  }
-  if (sponsorBannerTimer !== null) {
-    window.clearTimeout(sponsorBannerTimer);
-    sponsorBannerTimer = null;
-  }
-  sponsorBannerTimerKey = key;
-  sponsorBannerTimer = window.setTimeout(() => {
-    sponsorBannerTimer = null;
-    sponsorBannerTimerKey = "";
-    const latest = getVisibleBannerSponsorsForMode(currentBannerMode());
-    if (latest.length <= 1) return;
-    if (sponsorBannerHoverPaused || document.visibilityState === "hidden" || modal.kind !== "none") {
-      syncSponsorBannerRotation(latest.length, true);
-      return;
-    }
-    sponsorBannerIndex = (sponsorBannerIndex + 1) % latest.length;
-    patchSponsorBannerStripInPlace();
-  }, delayMs);
-}
-
-function syncSponsorSidebarRotation(itemCount: number, forceRestart = false): void {
-  if (itemCount <= 1) {
-    if (sponsorSidebarTimer !== null) {
-      window.clearTimeout(sponsorSidebarTimer);
-      sponsorSidebarTimer = null;
-    }
-    sponsorSidebarTimerKey = "";
-    return;
-  }
-  const items = getVisibleSidebarSponsors();
-  const isDualFixed = items.length === 2 && getSponsorSidebarLayout() === "dual";
-  if (items.length <= 1 || isDualFixed) {
-    syncSponsorSidebarRotation(0);
-    return;
-  }
-  const curIdx = sponsorSidebarIndex % items.length;
-  const curItem = items[curIdx];
-  const delayMs = getSponsorSlideDurationMs(curItem);
-  const key = `${curIdx}|${curItem?.id ?? ""}|${delayMs}|${items.length}`;
-  if (!forceRestart && sponsorSidebarTimer !== null && sponsorSidebarTimerKey === key) {
-    return;
-  }
-  if (sponsorSidebarTimer !== null) {
-    window.clearTimeout(sponsorSidebarTimer);
-    sponsorSidebarTimer = null;
-  }
-  sponsorSidebarTimerKey = key;
-  sponsorSidebarTimer = window.setTimeout(() => {
-    sponsorSidebarTimer = null;
-    sponsorSidebarTimerKey = "";
-    const latest = getVisibleSidebarSponsors();
-    const latestDual = latest.length === 2 && getSponsorSidebarLayout() === "dual";
-    if (latest.length <= 1 || latestDual) return;
-    if (sponsorSidebarHoverPaused || document.visibilityState === "hidden" || modal.kind !== "none") {
-      syncSponsorSidebarRotation(latest.length, true);
-      return;
-    }
-    sponsorSidebarIndex = (sponsorSidebarIndex + 1) % latest.length;
-    patchSidebarSponsorZoneInPlace();
-  }, delayMs);
-}
-
-function renderSponsorBannerStrip(mode: "desktop" | "mobile"): string {
-  const items = getVisibleBannerSponsorsForMode(mode);
-  if (items.length === 0) return "";
-  if (sponsorBannerIndex >= items.length) sponsorBannerIndex = 0;
-  const sp = items[sponsorBannerIndex];
-  if (!sp) return "";
-
-  const effectiveSlot = isSponsorInSlot(sp, "banner") ? "banner" : "sidebar_card";
-  const imgSrc =
-    mode === "mobile"
-      ? (sp.mobileBannerUrl || "").trim()
-      : (sp.desktopBannerUrl || "").trim();
-  const tone =
-    sp.bannerTone === "blue" || sp.bannerTone === "emerald" || sp.bannerTone === "amber"
-      ? sp.bannerTone
-      : "default";
-  const badgeTone = sp.badgeTone === "hot" || sp.badgeTone === "new" ? sp.badgeTone : "accent";
-  const badgeHtml = sp.badge
-    ? `<span class="welfare-sponsor-badge tone-${badgeTone}">${escapeHtml(sp.badge)}</span>`
-    : "";
-  const previewHtml =
-    sp.visibility === "admin_only"
-      ? `<span class="welfare-sponsor-badge tone-preview">${tHtml("仅管理员")}</span>`
-      : "";
-  const dotsHtml =
-    items.length > 1
-      ? `<div class="sponsor-banner-dots" role="tablist" aria-label="${tHtml("切换横幅")}">${items
-          .map(
-            (it, idx) =>
-              `<button class="sponsor-banner-dot ${idx === sponsorBannerIndex ? "active" : ""}" data-sponsor-banner-idx="${idx}" title="${escapeHtml(it.name)}" type="button"></button>`
-          )
-          .join("")}</div>`
-      : "";
-  const closeBtn = isSponsorBannerDismissible()
-    ? `<button class="sponsor-banner-close" data-sponsor-banner-close="1" title="${tHtml("关闭（7 天内不再显示，可在设置 → 外观中永久关闭）")}" aria-label="${tHtml("关闭横幅")}" type="button">×</button>`
-    : "";
-
-  if (imgSrc) {
-    if (mode === "mobile") {
-      const hasExtBar = Boolean(dotsHtml || previewHtml || closeBtn);
-      return `
-        <div class="sponsor-banner-mobile-wrap" data-sponsor-banner-root="1" data-sponsor-banner-id="${escapeHtml(sp.id)}" data-sponsor-banner-slot="${effectiveSlot}">
-          <div class="sponsor-banner-strip is-mobile is-image">
-            <button class="sponsor-banner-img-btn" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="${effectiveSlot}" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" title="${escapeHtml(sp.name)}${sp.tagline ? ` · ${escapeHtml(sp.tagline)}` : ""}" type="button">
-              <img class="sponsor-banner-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(sp.name)}" draggable="false" />
-            </button>
-          </div>
-          ${
-            hasExtBar
-              ? `<div class="sponsor-banner-ext-bar">
-                  <div class="sponsor-banner-ext-left">
-                    <span class="sponsor-banner-ad-tag is-inline">${tHtml("赞助")}</span>
-                    ${previewHtml}
-                  </div>
-                  <div class="sponsor-banner-ext-right">
-                    ${dotsHtml}
-                    ${closeBtn}
-                  </div>
-                </div>`
-              : ""
-          }
-        </div>
-      `;
-    }
-    return `
-      <div class="sponsor-banner-strip is-desktop is-image" data-sponsor-banner-root="1" data-sponsor-banner-id="${escapeHtml(sp.id)}" data-sponsor-banner-slot="${effectiveSlot}">
-        <button class="sponsor-banner-img-btn" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="${effectiveSlot}" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" title="${escapeHtml(sp.name)}${sp.tagline ? ` · ${escapeHtml(sp.tagline)}` : ""}" type="button">
-          <img class="sponsor-banner-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(sp.name)}" draggable="false" />
-        </button>
-        <div class="sponsor-banner-side-meta">
-          <span class="sponsor-banner-ad-tag">${tHtml("赞助")}</span>
-          ${previewHtml}
-          ${dotsHtml}
-          ${closeBtn}
-        </div>
-      </div>
-    `;
-  }
-
-  const initial = Array.from((sp.name || "").trim())[0]?.toUpperCase() || "★";
-  const logoHtml = sp.logoUrl
-    ? `<img src="${escapeHtml(sp.logoUrl)}" alt="${escapeHtml(sp.name)}" class="sponsor-banner-logo-img" draggable="false" />`
-    : `<span>${escapeHtml(initial)}</span>`;
-  const couponBtn =
-    sp.couponCode && mode === "desktop"
-      ? `<button class="sponsor-banner-coupon" data-sponsor-copy="${escapeHtml(sp.couponCode)}" data-sponsor-id="${escapeHtml(sp.id)}" title="${tHtml("点击复制优惠码")}" type="button"><span>${tHtml("码")}</span><code>${escapeHtml(sp.couponCode)}</code></button>`
-      : "";
-
-  return `
-    <div class="sponsor-banner-strip is-${mode} is-rich tone-${tone}" data-sponsor-banner-root="1" data-sponsor-banner-id="${escapeHtml(sp.id)}" data-sponsor-banner-slot="${effectiveSlot}">
-      <div class="sponsor-banner-main" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="${effectiveSlot}" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" role="button" tabindex="0">
-        <div class="sponsor-banner-logo">${logoHtml}</div>
-        <div class="sponsor-banner-text">
-          <div class="sponsor-banner-title-row">
-            <span class="sponsor-banner-name">${escapeHtml(sp.name)}</span>
-            ${mode === "mobile" ? `<span class="sponsor-banner-ad-tag is-inline">${tHtml("赞助")}</span>` : ""}
-            ${sp.category ? `<span class="sponsor-banner-cat">${escapeHtml(sp.category)}</span>` : ""}
-            ${badgeHtml}
-            ${previewHtml}
-          </div>
-          ${sp.tagline ? `<div class="sponsor-banner-tagline">${escapeHtml(sp.tagline)}</div>` : ""}
-        </div>
-      </div>
-      <div class="sponsor-banner-actions">
-        ${couponBtn}
-        <button class="sponsor-banner-cta" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="${effectiveSlot}" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" type="button">${escapeHtml(sp.ctaText || t("前往了解"))} ↗</button>
-        ${dotsHtml}
-        ${mode === "desktop" ? `<span class="sponsor-banner-ad-tag">${tHtml("赞助")}</span>` : ""}
-        ${closeBtn}
-      </div>
-    </div>
-  `;
-}
-
-function renderSidebarSponsorCardHtml(
-  sp: SponsorItem,
-  opts: { compact: boolean; mobile: boolean }
-): string {
-  const imgSrc = (sp.sidebarImageUrl || "").trim();
-  const tone =
-    sp.bannerTone === "blue" || sp.bannerTone === "emerald" || sp.bannerTone === "amber"
-      ? sp.bannerTone
-      : "default";
-  const previewHtml =
-    sp.visibility === "admin_only"
-      ? `<span class="welfare-sponsor-badge tone-preview">${tHtml("仅管理员")}</span>`
-      : "";
-  const compactCls = opts.compact ? " is-compact" : "";
-
-  if (imgSrc) {
-    return `
-      <div class="sp-zone-card is-poster${compactCls}" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="sidebar_card" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" role="button" tabindex="0">
-        <div class="sp-zone-poster-wrap">
-          <img class="sp-zone-poster-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(sp.name)}" draggable="false" />
-        </div>
-        <div class="sp-zone-poster-foot">
-          <span class="sp-zone-poster-meta">
-            <span class="sp-zone-poster-name">${escapeHtml(sp.name)}${sp.category ? ` · ${escapeHtml(sp.category)}` : ""}</span>
-            ${previewHtml}
-          </span>
-          <span class="sp-zone-cta">${escapeHtml(sp.ctaText || t("前往了解"))} ↗</span>
-        </div>
-      </div>
-    `;
-  }
-
-  const initial = Array.from((sp.name || "").trim())[0]?.toUpperCase() || "★";
-  const logoHtml = sp.logoUrl
-    ? `<img src="${escapeHtml(sp.logoUrl)}" alt="${escapeHtml(sp.name)}" class="sp-zone-logo-img" draggable="false" />`
-    : `<span>${escapeHtml(initial)}</span>`;
-  const couponHtml =
-    sp.couponCode && !opts.compact
-      ? `<button class="sp-zone-coupon" data-sponsor-copy="${escapeHtml(sp.couponCode)}" data-sponsor-id="${escapeHtml(sp.id)}" title="${tHtml("点击复制优惠码")}" type="button"><span>${tHtml("码")}</span><code>${escapeHtml(sp.couponCode)}</code></button>`
-      : `<span class="sp-zone-foot-hint">${tHtml("第三方赞助服务")}</span>`;
-
-  return `
-    <div class="sp-zone-card is-rich tone-${tone}${compactCls}" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="sidebar_card" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" role="button" tabindex="0">
-      <div class="sp-zone-top">
-        <div class="sp-zone-logo">${logoHtml}</div>
-        <div class="sp-zone-title-wrap">
-          <div class="sp-zone-name-row">
-            <span class="sp-zone-name">${escapeHtml(sp.name)}</span>
-            ${sp.category ? `<span class="sp-zone-cat">${escapeHtml(sp.category)}</span>` : ""}
-            ${previewHtml}
-          </div>
-          ${sp.tagline ? `<div class="sp-zone-desc">${escapeHtml(sp.tagline)}</div>` : ""}
-        </div>
-      </div>
-      <div class="sp-zone-foot">
-        ${couponHtml}
-        <span class="sp-zone-cta">${escapeHtml(sp.ctaText || t("前往了解"))} ↗</span>
-      </div>
-    </div>
-  `;
-}
-
-function renderDesktopSidebarSponsorZone(): string {
-  const items = getVisibleSidebarSponsors();
-  if (items.length === 0) return "";
-  if (sponsorSidebarIndex >= items.length) sponsorSidebarIndex = 0;
-
-  const isDualFixed = items.length === 2 && getSponsorSidebarLayout() === "dual";
-  const showCarousel = items.length > 1 && !isDualFixed;
-  const shownItems = isDualFixed ? items.slice(0, 2) : [items[sponsorSidebarIndex]];
-  const shownIds = shownItems.map((it) => it.id).join(",");
-
-  const dotsHtml = showCarousel
-    ? `<div class="sp-zone-dots" role="tablist" aria-label="${tHtml("切换赞助商")}">${items
-        .map(
-          (it, idx) =>
-            `<button class="sp-zone-dot ${idx === sponsorSidebarIndex ? "active" : ""}" data-sponsor-sidebar-idx="${idx}" title="${escapeHtml(it.name)}" type="button"></button>`
-        )
-        .join("")}</div>`
-    : "";
-  const allBtn =
-    getActiveWelfareSponsors().length > 0
-      ? `<button class="sp-zone-all-btn" data-sponsor-open-wall="1" type="button">${items.length > 1 ? tHtml("全部({0})", items.length) : tHtml("全部 ›")}</button>`
-      : "";
-  const closeBtn = isSponsorBannerDismissible()
-    ? `<button class="sp-zone-close-btn" data-sponsor-sidebar-close="1" title="${tHtml("关闭（7 天内不再显示）")}" aria-label="${tHtml("关闭")}" type="button">×</button>`
-    : "";
-
-  const cardsHtml = isDualFixed
-    ? `<div class="sp-zone-dual-stack">${shownItems.map((sp) => renderSidebarSponsorCardHtml(sp, { compact: true, mobile: false })).join("")}</div>`
-    : renderSidebarSponsorCardHtml(shownItems[0], { compact: false, mobile: false });
-
-  return `
-    <div class="sidebar-sponsor-zone" data-sponsor-sidebar-root="1" data-sponsor-sidebar-ids="${escapeHtml(shownIds)}">
-      <div class="sp-zone-head">
-        <span class="sp-zone-label">${tHtml("赞助专区")} <span class="sp-zone-ad-tag">${tHtml("赞助")}</span></span>
-        <div class="sp-zone-controls">
-          ${dotsHtml}
-          ${allBtn}
-          ${closeBtn}
-        </div>
-      </div>
-      ${cardsHtml}
-    </div>
-  `;
-}
-
-function bindSponsorClickTargets(scope: ParentNode): void {
-  scope.querySelectorAll<HTMLElement>("[data-sponsor-copy]").forEach((btn) => {
-    btn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      const target = ev.currentTarget as HTMLButtonElement;
-      const code = target.dataset.sponsorCopy ?? "";
-      const spId = target.dataset.sponsorId ?? "";
-      if (spId) trackFeature(`sp.cpy.${spId}`);
-      void copyTextWithFlash(code, target, t("已复制"));
-    });
-  });
-
-  scope.querySelectorAll<HTMLElement>("[data-sponsor-visit]").forEach((el) => {
-    const openSponsorLink = async (target: HTMLElement) => {
-      const url = target.dataset.sponsorVisit ?? "";
-      const spId = target.dataset.sponsorId ?? "";
-      const rawSlot = target.dataset.sponsorSlot;
-      const slot =
-        rawSlot === "proxy_pool"
-          ? "proxy_pool"
-          : rawSlot === "banner"
-            ? "banner"
-            : rawSlot === "sidebar_card"
-              ? "sidebar_card"
-              : "welfare";
-      const coupon = target.dataset.sponsorCoupon ?? "";
-      if (!url) return;
-      if (spId) {
-        trackFeature(
-          slot === "proxy_pool"
-            ? `sp.pp.clk.${spId}`
-            : slot === "banner"
-              ? `sp.bn.clk.${spId}`
-              : slot === "sidebar_card"
-                ? `sp.sb.clk.${spId}`
-                : `sp.clk.${spId}`
-        );
-      }
-      if (coupon && target instanceof HTMLButtonElement && !target.classList.contains("sponsor-banner-img-btn") && !target.classList.contains("welfare-sponsor-banner-box")) {
-        void copyTextWithFlash(coupon, target, t("已复制码"));
-      }
-      await invoke("open_external_url", { url }).catch((err) => {
-        if (snapshot) {
-          snapshot.notice = t("打开链接失败：{0}", String(err));
-          rerenderPreservingScroll();
-        }
-      });
-    };
-    el.addEventListener("click", (ev) => {
-      void openSponsorLink(ev.currentTarget as HTMLElement);
-    });
-    if (el.getAttribute("role") === "button") {
-      el.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          void openSponsorLink(ev.currentTarget as HTMLElement);
-        }
-      });
-    }
-  });
-
-  scope.querySelectorAll<HTMLButtonElement>("[data-sponsor-open-wall]").forEach((btn) => {
-    btn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      void openSponsorsModal(false);
-    });
-  });
-}
-
-function bindSponsorBannerRoot(bannerRoot: HTMLElement): void {
-  const activeBanners = getVisibleBannerSponsorsForMode(currentBannerMode());
-  const curBannerId = bannerRoot.dataset.sponsorBannerId;
-  const curBannerSlot = bannerRoot.dataset.sponsorBannerSlot === "sidebar_card" ? "sidebar_card" : "banner";
-  const curBannerItem = activeBanners.find((it) => it.id === curBannerId);
-  if (curBannerItem) {
-    trackSponsorImpressions([curBannerItem], curBannerSlot);
-  }
-  syncSponsorBannerRotation(activeBanners.length);
-  bannerRoot.addEventListener("mouseenter", () => {
-    sponsorBannerHoverPaused = true;
-  });
-  bannerRoot.addEventListener("mouseleave", () => {
-    sponsorBannerHoverPaused = false;
-  });
-  if (activeBanners.length > 1) {
-    let touchStartX = 0;
-    bannerRoot.addEventListener(
-      "touchstart",
-      (ev) => {
-        touchStartX = ev.touches[0]?.clientX ?? 0;
-      },
-      { passive: true }
-    );
-    bannerRoot.addEventListener(
-      "touchend",
-      (ev) => {
-        const endX = ev.changedTouches[0]?.clientX ?? 0;
-        const dx = endX - touchStartX;
-        if (Math.abs(dx) >= 36) {
-          const len = getVisibleBannerSponsorsForMode(currentBannerMode()).length;
-          if (len > 1) {
-            sponsorBannerIndex = (sponsorBannerIndex + (dx < 0 ? 1 : len - 1)) % len;
-            patchSponsorBannerStripInPlace();
-          }
-        }
-      },
-      { passive: true }
-    );
-  }
-  bannerRoot.querySelectorAll<HTMLButtonElement>("[data-sponsor-banner-idx]").forEach((dot) => {
-    dot.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      const nextIdx = Number(dot.dataset.sponsorBannerIdx ?? 0);
-      if (Number.isFinite(nextIdx) && nextIdx !== sponsorBannerIndex) {
-        sponsorBannerIndex = nextIdx;
-        patchSponsorBannerStripInPlace();
-      }
-    });
-  });
-  bannerRoot.querySelector<HTMLButtonElement>("[data-sponsor-banner-close]")?.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    dismissSponsorBannerTemporarily([...getActiveBannerSponsors(), ...getActiveSidebarSponsors()]);
-    syncSponsorBannerRotation(0);
-    syncSponsorSidebarRotation(0);
-    lastSyncedDesktopLayoutKey = "";
-    rerenderPreservingScroll();
-    syncDesktopLeftPaneWidthToBackend(true);
-  });
-}
-
-function bindSidebarSponsorRoot(sidebarSponsorRoot: HTMLElement): void {
-  const activeSidebars = getVisibleSidebarSponsors();
-  const shownIdSet = new Set(
-    (sidebarSponsorRoot.dataset.sponsorSidebarIds ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-  );
-  const shownItems = activeSidebars.filter((it) => shownIdSet.has(it.id));
-  if (shownItems.length > 0) {
-    trackSponsorImpressions(shownItems, "sidebar_card");
-  }
-  const isDualFixed = activeSidebars.length === 2 && getSponsorSidebarLayout() === "dual";
-  syncSponsorSidebarRotation(isDualFixed ? 0 : activeSidebars.length);
-  sidebarSponsorRoot.addEventListener("mouseenter", () => {
-    sponsorSidebarHoverPaused = true;
-  });
-  sidebarSponsorRoot.addEventListener("mouseleave", () => {
-    sponsorSidebarHoverPaused = false;
-  });
-  sidebarSponsorRoot.querySelectorAll<HTMLButtonElement>("[data-sponsor-sidebar-idx]").forEach((dot) => {
-    dot.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      const nextIdx = Number(dot.dataset.sponsorSidebarIdx ?? 0);
-      if (Number.isFinite(nextIdx) && nextIdx !== sponsorSidebarIndex) {
-        sponsorSidebarIndex = nextIdx;
-        patchSidebarSponsorZoneInPlace();
-      }
-    });
-  });
-  sidebarSponsorRoot.querySelector<HTMLButtonElement>("[data-sponsor-sidebar-close]")?.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    dismissSponsorBannerTemporarily([...getActiveBannerSponsors(), ...getActiveSidebarSponsors()]);
-    syncSponsorBannerRotation(0);
-    syncSponsorSidebarRotation(0);
-    rerenderPreservingScroll();
-  });
-}
-
-function patchSidebarSponsorZoneInPlace(): void {
-  const existing = document.querySelector<HTMLElement>("[data-sponsor-sidebar-root]");
-  if (!existing) {
-    syncSponsorSidebarRotation(0);
-    return;
-  }
-  const html = renderDesktopSidebarSponsorZone().trim();
-  if (!html) {
-    existing.remove();
-    syncSponsorSidebarRotation(0);
-    return;
-  }
-  const tpl = document.createElement("template");
-  tpl.innerHTML = html;
-  const nextEl = tpl.content.firstElementChild as HTMLElement | null;
-  if (!nextEl) return;
-  existing.replaceWith(nextEl);
-  bindSponsorClickTargets(nextEl);
-  bindSidebarSponsorRoot(nextEl);
-}
-
-function patchSponsorBannerStripInPlace(): void {
-  const existing = document.querySelector<HTMLElement>("[data-sponsor-banner-root]");
-  if (!existing) {
-    syncSponsorBannerRotation(0);
-    return;
-  }
-  const html = renderSponsorBannerStrip(currentBannerMode()).trim();
-  if (!html) {
-    existing.remove();
-    syncSponsorBannerRotation(0);
-    return;
-  }
-  const tpl = document.createElement("template");
-  tpl.innerHTML = html;
-  const nextEl = tpl.content.firstElementChild as HTMLElement | null;
-  if (!nextEl) return;
-  existing.replaceWith(nextEl);
-  bindSponsorClickTargets(nextEl);
-  bindSponsorBannerRoot(nextEl);
-}
-
-function renderMobileMineSponsorZone(): string {
-  const items = getVisibleSidebarSponsors();
-  if (items.length === 0) return "";
-  const ids = items.map((it) => it.id).join(",");
-  const allBtn =
-    getActiveWelfareSponsors().length > 0
-      ? `<button class="sp-zone-all-btn" data-sponsor-open-wall="1" type="button">${tHtml("全部 ›")}</button>`
-      : `<span class="m-mine-sponsor-hint">${items.length > 1 ? tHtml("横向滑动 ({0})", items.length) : ""}</span>`;
-
-  return `
-    <div class="m-mine-sponsor-zone" data-sponsor-mine-root="1" data-sponsor-mine-ids="${escapeHtml(ids)}">
-      <div class="m-mine-sponsor-head">
-        <span class="sp-zone-label">${tHtml("赞助专区")} <span class="sp-zone-ad-tag">${tHtml("赞助")}</span></span>
-        ${allBtn}
-      </div>
-      <div class="m-mine-sponsor-rail">
-        ${items
-          .map(
-            (sp) =>
-              `<div class="m-mine-sponsor-item ${items.length === 1 ? "is-solo" : ""}">${renderSidebarSponsorCardHtml(sp, { compact: false, mobile: true })}</div>`
-          )
-          .join("")}
-      </div>
-    </div>
-  `;
-}
-
-function getMyWinsList(): LotteryWinItem[] {
-  if (welfareState.myWins.length > 0) return welfareState.myWins;
-  const lt = welfareState.lottery;
-  if (!lt) return [];
-  if (Array.isArray(lt.myWins) && lt.myWins.length > 0) return lt.myWins;
-  return lt.myWin ? [lt.myWin] : [];
-}
-
-function getUnclaimedWinsCount(): number {
-  const list = getMyWinsList();
-  if (list.length > 0) {
-    return list.filter((w) => w.status === "issued").length;
-  }
-  return Math.max(0, welfareState.unclaimedCount || welfareState.lottery?.unclaimedCount || 0);
-}
-
-function hasActiveLotteryRound(): boolean {
-  return Boolean(welfareState.lottery?.round);
-}
-
-function hasTopbarWelfareEntry(): boolean {
-  return getActiveWelfareSponsors().length > 0 || hasActiveLotteryRound() || getUnclaimedWinsCount() > 0;
-}
-
-function getLotterySeenToken(lt: LotteryCurrentPayload | null): string {
-  if (!lt?.round) return "";
-  return `${lt.round.id}:${lt.round.status}`;
-}
-
-function isLotteryUnread(): boolean {
-  const lt = welfareState.lottery;
-  if (!lt?.round) return false;
-  const shouldNotify =
-    lt.round.status === "open" ||
-    (lt.round.status === "drawn" && (lt.joined || Boolean(lt.myWin)));
-  if (!shouldNotify) return false;
-  const tok = getLotterySeenToken(lt);
-  try {
-    return localStorage.getItem(WELFARE_SEEN_LOTTERY_KEY) !== tok;
-  } catch {
-    return false;
-  }
-}
-
-function markLotterySeen(): void {
-  const tok = getLotterySeenToken(welfareState.lottery);
-  if (!tok) return;
-  try {
-    localStorage.setItem(WELFARE_SEEN_LOTTERY_KEY, tok);
-  } catch {
-  }
-}
-
-function getSponsorsEntryDisplay(): { text: string; badge: string } | null {
-  const spItems = getActiveWelfareSponsors();
-  if (spItems.length === 0) return null;
-  const sp = welfareState.sponsors;
-  const rawText = (sp?.entryText || "").trim();
-  const forbidden =
-    !rawText ||
-    rawText === "福利" ||
-    rawText === "福利推荐" ||
-    rawText.includes("合作推荐") ||
-    rawText.includes("合作伙伴");
-  const text = forbidden ? t("赞助商") : rawText;
-  const badge = (sp?.entryBadge || "").trim() || (sp?.previewMode ? t("预览") : "");
-  return { text, badge };
-}
-
-function getWelfareEntryDisplay(): { text: string; badge: string; badgeKind: "live" | "win" | "accent" | "" } | null {
-  const hasRound = hasActiveLotteryRound();
-  const unclaimed = getUnclaimedWinsCount();
-  if (!hasRound && unclaimed <= 0) return null;
-
-  const lt = welfareState.lottery;
-  let badge = "";
-  let badgeKind: "live" | "win" | "accent" | "" = "";
-  if (unclaimed > 0) {
-    badge = unclaimed > 1 ? t("待领 {0}", unclaimed) : t("待领奖");
-    badgeKind = "win";
-  } else if (lt?.previewMode) {
-    badge = t("预览");
-    badgeKind = "accent";
-  } else if (lt?.round) {
-    if (lt.round.status === "open" && !lt.joined) {
-      badge = t("抽奖中");
-      badgeKind = "live";
-    } else if (lt.round.status === "drawn" && lt.joined && isLotteryUnread()) {
-      badge = t("已开奖");
-      badgeKind = "accent";
-    }
-  }
-
-  if (hasRound) {
-    return { text: t("福利活动"), badge, badgeKind };
-  }
-  return { text: t("我的奖品"), badge, badgeKind };
-}
-
-function formatWelfareDateTime(ms: number | null | undefined): string {
-  if (!ms || ms <= 0) return "";
-  try {
-    const d = new Date(ms);
-    if (Number.isNaN(d.getTime())) return "";
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  } catch {
-    return "";
-  }
-}
-
-let welfareRefreshSeq = 0;
-let welfareRefreshInFlight: Promise<void> | null = null;
-
-async function refreshWelfareData(force = false, silent = true): Promise<void> {
-  if (welfareRefreshInFlight && !force) {
-    return welfareRefreshInFlight;
-  }
-  const seq = ++welfareRefreshSeq;
-  welfareState.loading = true;
-  const prevTopbar = hasTopbarWelfareEntry();
-  const sigOf = (arr: SponsorItem[]) =>
-    arr
-      .map(
-        (i) =>
-          `${i.id}:${i.posterUrl || i.bannerUrl || ""}:${i.sidebarImageUrl || ""}:${i.mobileBannerUrl || ""}:${i.desktopBannerUrl || ""}:${i.durationSec || 0}`
-      )
-      .join(",");
-  const prevBannerSig = sigOf(getVisibleBannerSponsors());
-  const prevSidebarSig = sigOf(getVisibleSidebarSponsors());
-  const prevSponsorsKey = `${getActiveWelfareSponsors().length}|${prevBannerSig}|${prevSidebarSig}|${isSponsorBannerDismissible()}|${getSponsorSidebarLayout()}|${welfareState.sponsors?.carouselIntervalSec ?? 6}|${welfareState.sponsors?.carouselOrder ?? "weight"}|${welfareState.sponsors?.entryText ?? ""}|${welfareState.sponsors?.entryBadge ?? ""}`;
-  const prevPoolCount = getActiveProxyPoolSponsors().length;
-  const prevUnclaimed = getUnclaimedWinsCount();
-  const task = (async () => {
-    try {
-      const loggedInAtStart = Boolean(snapshot?.cloudAccount?.loggedIn);
-      const [sp, lt, winsRes] = await Promise.all([
-        invoke<SponsorsPayload>("get_sponsors", { force }).catch(() => null),
-        invoke<LotteryCurrentPayload>("get_current_lottery", { force }).catch(() => null),
-        loggedInAtStart
-          ? invoke<MyWinsPayload>("get_my_wins").catch(() => null)
-          : Promise.resolve(null),
-      ]);
-      if (seq !== welfareRefreshSeq) return;
-      if (sp) welfareState.sponsors = sp;
-      if (lt) {
-        welfareState.lottery = lt;
-        if (!winsRes) {
-          welfareState.myWins = Array.isArray(lt.myWins) ? lt.myWins : lt.myWin ? [lt.myWin] : [];
-          welfareState.unclaimedCount =
-            typeof lt.unclaimedCount === "number"
-              ? lt.unclaimedCount
-              : welfareState.myWins.filter((w) => w.status === "issued").length;
-        }
-      }
-      if (winsRes && winsRes.loggedIn && snapshot?.cloudAccount?.loggedIn) {
-        welfareState.myWins = Array.isArray(winsRes.items) ? winsRes.items : [];
-        welfareState.unclaimedCount = winsRes.unclaimedCount;
-      } else if (!snapshot?.cloudAccount?.loggedIn) {
-        welfareState.myWins = [];
-        welfareState.unclaimedCount = 0;
-        if (welfareState.lottery) {
-          welfareState.lottery = {
-            ...welfareState.lottery,
-            loggedIn: false,
-            needEmailBind: false,
-            joined: false,
-            eligible: false,
-            myWin: null,
-            myWins: [],
-            unclaimedCount: 0,
-          };
-        }
-      }
-      welfareState.loaded = true;
-      const nextTopbar = hasTopbarWelfareEntry();
-      const nextBannerSig = sigOf(getVisibleBannerSponsors());
-      const nextSidebarSig = sigOf(getVisibleSidebarSponsors());
-      const nextSponsorsKey = `${getActiveWelfareSponsors().length}|${nextBannerSig}|${nextSidebarSig}|${isSponsorBannerDismissible()}|${getSponsorSidebarLayout()}|${welfareState.sponsors?.carouselIntervalSec ?? 6}|${welfareState.sponsors?.carouselOrder ?? "weight"}|${welfareState.sponsors?.entryText ?? ""}|${welfareState.sponsors?.entryBadge ?? ""}`;
-      const nextPoolCount = getActiveProxyPoolSponsors().length;
-      const nextUnclaimed = getUnclaimedWinsCount();
-      if (
-        !silent ||
-        nextTopbar !== prevTopbar ||
-        nextSponsorsKey !== prevSponsorsKey ||
-        nextPoolCount !== prevPoolCount ||
-        nextUnclaimed !== prevUnclaimed ||
-        modal.kind === "sponsors" ||
-        modal.kind === "welfare" ||
-        modal.kind === "proxy-pool" ||
-        modal.kind === "account"
-      ) {
-        if (Boolean(prevBannerSig) !== Boolean(nextBannerSig)) {
-          lastSyncedDesktopLayoutKey = "";
-        }
-        rerenderPreservingScroll();
-        if (Boolean(prevBannerSig) !== Boolean(nextBannerSig)) {
-          syncDesktopLeftPaneWidthToBackend(false);
-        }
-      }
-    } finally {
-      if (seq === welfareRefreshSeq) {
-        welfareState.loading = false;
-        welfareRefreshInFlight = null;
-      }
-    }
-  })();
-  welfareRefreshInFlight = task;
-  return task;
-}
-
-async function openSponsorsModal(force = false): Promise<void> {
-  trackSponsorImpressions(getActiveWelfareSponsors(), "welfare");
-  await setModal({
-    kind: "sponsors",
-    category: "all",
-    loading: !welfareState.loaded || force,
-  });
-
-  if (!welfareState.loaded || force) {
-    await refreshWelfareData(force, false);
-    if (modal.kind === "sponsors") {
-      const nextHasSp = getActiveWelfareSponsors().length > 0;
-      if (!nextHasSp) {
-        await setModal({ kind: "none" });
-        return;
-      }
-      trackSponsorImpressions(getActiveWelfareSponsors(), "welfare");
-      modal.loading = false;
-      rerenderPreservingScroll();
-    }
-  }
-}
-
-async function openWelfareModal(preferredTab?: "lottery" | "wins", force = false): Promise<void> {
-  const hasRound = hasActiveLotteryRound();
-  const unclaimed = getUnclaimedWinsCount();
-  const forceWinsAllowed = preferredTab === "wins";
-
-  let tab: "lottery" | "wins" =
-    preferredTab ?? (unclaimed > 0 ? "wins" : hasRound ? "lottery" : "wins");
-  if (tab === "lottery" && !hasRound) tab = "wins";
-  if (tab === "lottery") markLotterySeen();
-
-  await setModal({
-    kind: "welfare",
-    tab,
-    loading: !welfareState.loaded || force,
-    revealedWinIds: [],
-    emailDraft: "",
-    emailCodeDraft: "",
-  });
-
-  if (!welfareState.loaded || force) {
-    await refreshWelfareData(force, false);
-    if (modal.kind === "welfare") {
-      const nextHasRound = hasActiveLotteryRound();
-      const nextHasWins = getMyWinsList().length > 0 || Boolean(snapshot?.cloudAccount?.loggedIn);
-      if (!nextHasRound && !nextHasWins && !forceWinsAllowed) {
-        await setModal({ kind: "none" });
-        return;
-      }
-      if (modal.tab === "lottery" && !nextHasRound) {
-        modal.tab = "wins";
-      }
-      if (modal.tab === "lottery") markLotterySeen();
-      modal.loading = false;
-      rerenderPreservingScroll();
-    }
-  }
-}
-
-function renderSponsorsTopbarChip(): string {
-  const entry = getSponsorsEntryDisplay();
-  if (!entry) return "";
-  const badgeHtml = entry.badge
-    ? `<span class="welfare-entry-badge accent">${escapeHtml(entry.badge)}</span>`
-    : "";
-  return `<button id="topbar-sponsors-btn" class="lg-topbar-chip sponsors-chip ${modal.kind === "sponsors" ? "active" : ""}" title="${escapeHtml(entry.text)}" type="button"><span>${escapeHtml(entry.text)}</span>${badgeHtml}</button>`;
-}
-
-function renderWelfareTopbarChip(): string {
-  const entry = getWelfareEntryDisplay();
-  if (!entry) return "";
-  const badgeHtml = entry.badge
-    ? `<span class="welfare-entry-badge ${entry.badgeKind}">${escapeHtml(entry.badge)}</span>`
-    : "";
-  return `<button id="topbar-welfare-btn" class="lg-topbar-chip welfare-chip ${modal.kind === "welfare" ? "active" : ""}" title="${escapeHtml(entry.text)}" type="button"><span>${escapeHtml(entry.text)}</span>${badgeHtml}</button>`;
-}
-
-function renderMobileWelfareEntry(): string {
-  const spEntry = getSponsorsEntryDisplay();
-  const wfEntry = getWelfareEntryDisplay();
-  const loggedIn = Boolean(snapshot?.cloudAccount?.loggedIn);
-  const myWins = getMyWinsList();
-  const unclaimed = getUnclaimedWinsCount();
-  if (!spEntry && !wfEntry && !loggedIn) return "";
-
-  const sections: string[] = [];
-
-  if (spEntry) {
-    const spBadgeHtml = spEntry.badge
-      ? `<span class="welfare-entry-badge accent">${escapeHtml(spEntry.badge)}</span>`
-      : "";
-    sections.push(`
-      <div class="me-section-title">${tHtml("赞助商")}</div>
-      <div class="me-section">
-        <button id="mobile-sponsors-btn" class="me-cell" type="button">
-          <span class="me-cell-icon">★</span>
-          <span class="me-cell-main">
-            <span class="me-cell-label">${escapeHtml(spEntry.text)}</span>
-            <span class="me-cell-sub">${tHtml("第三方赞助展示，与叠号无从属或担保关系")}</span>
-          </span>
-          ${spBadgeHtml}
-          <span class="me-cell-arrow">›</span>
-        </button>
-      </div>
-    `);
-  }
-
-  const welfareCells: string[] = [];
-  if (wfEntry) {
-    const sub =
-      unclaimed > 0
-        ? t("你有 {0} 份奖品待领取查看", unclaimed)
-        : t("免费报名参与，服务端随机开奖");
-    const badgeHtml = wfEntry.badge
-      ? `<span class="welfare-entry-badge ${wfEntry.badgeKind}">${escapeHtml(wfEntry.badge)}</span>`
-      : "";
-    welfareCells.push(`
-      <button id="mobile-welfare-btn" class="me-cell" type="button">
-        <span class="me-cell-icon">🎁</span>
-        <span class="me-cell-main">
-          <span class="me-cell-label">${escapeHtml(wfEntry.text)}</span>
-          <span class="me-cell-sub">${escapeHtml(sub)}</span>
-        </span>
-        ${badgeHtml}
-        <span class="me-cell-arrow">›</span>
-      </button>
-    `);
-  }
-  if (loggedIn && (!wfEntry || wfEntry.text !== t("我的奖品"))) {
-    const winsBadge =
-      unclaimed > 0
-        ? `<span class="welfare-entry-badge win">${tHtml("待领 {0}", unclaimed)}</span>`
-        : myWins.length > 0
-          ? `<span class="me-cell-value">${myWins.length}</span>`
-          : "";
-    welfareCells.push(`
-      <button id="mobile-my-wins-btn" class="me-cell" type="button">
-        <span class="me-cell-icon">🏆</span>
-        <span class="me-cell-main">
-          <span class="me-cell-label">${tHtml("我的奖品 / 领奖中心")}</span>
-          <span class="me-cell-sub">${unclaimed > 0 ? tHtml("有新发放的奖品可立即领取") : tHtml("查看 Pro 天数、住宅 IP 与账号奖品")}</span>
-        </span>
-        ${winsBadge}
-        <span class="me-cell-arrow">›</span>
-      </button>
-    `);
-  }
-  if (welfareCells.length > 0) {
-    sections.push(`
-      <div class="me-section-title">${tHtml("福利活动")}</div>
-      <div class="me-section">${welfareCells.join("")}</div>
-    `);
-  }
-  return sections.join("");
-}
-
-function renderSponsorCardsHtml(
-  items: SponsorItem[],
-  compact = false,
-  slot: "welfare" | "proxy_pool" = "welfare"
-): string {
-  if (items.length === 0) {
-    return `<div class="thanks-empty">${tHtml("暂无赞助信息")}</div>`;
-  }
-  return `
-    <div class="welfare-sponsor-list ${compact ? "is-compact" : ""}">
-      ${items
-        .map((sp) => {
-          const initial = Array.from((sp.name || "").trim())[0]?.toUpperCase() || "★";
-          const logoHtml = sp.logoUrl
-            ? `<img src="${escapeHtml(sp.logoUrl)}" alt="${escapeHtml(sp.name)}" class="welfare-sponsor-logo-img" draggable="false" />`
-            : `<span>${escapeHtml(initial)}</span>`;
-          const badgeTone = sp.badgeTone === "hot" || sp.badgeTone === "new" ? sp.badgeTone : "accent";
-          const badgeHtml = sp.badge
-            ? `<span class="welfare-sponsor-badge tone-${badgeTone}">${escapeHtml(sp.badge)}</span>`
-            : sp.featured && !compact
-              ? `<span class="welfare-sponsor-badge tone-hot">${tHtml("置顶赞助")}</span>`
-              : "";
-          const previewBadgeHtml =
-            sp.visibility === "admin_only"
-              ? `<span class="welfare-sponsor-badge tone-preview">${tHtml("仅管理员")}</span>`
-              : "";
-          const perksHtml =
-            sp.perks && sp.perks.length > 0
-              ? `<div class="welfare-perk-row">${sp.perks.map((p) => `<span class="welfare-perk-tag">${escapeHtml(p)}</span>`).join("")}</div>`
-              : "";
-          const couponHtml = sp.couponCode
-            ? `
-              <div class="welfare-coupon-box">
-                <span class="welfare-coupon-label">${tHtml("优惠码")}</span>
-                <code class="welfare-coupon-code">${escapeHtml(sp.couponCode)}</code>
-                ${sp.couponNote ? `<span class="welfare-coupon-note">${escapeHtml(sp.couponNote)}</span>` : ""}
-                <button class="mini-link-btn" data-sponsor-copy="${escapeHtml(sp.couponCode)}" data-sponsor-id="${escapeHtml(sp.id)}" type="button">${tHtml("复制")}</button>
-              </div>
-            `
-            : `<span class="modal-hint" style="margin:0">${escapeHtml(sp.couponNote || t("点击按钮前往第三方官网"))}</span>`;
-          const cardBannerUrl = (sp.posterUrl || sp.bannerUrl || "").trim();
-          if (cardBannerUrl) {
-            const posterCouponHtml = sp.couponCode
-              ? `<div class="welfare-sponsor-poster-foot">${couponHtml}</div>`
-              : "";
-            return `
-              <div class="welfare-sponsor-card is-poster-only ${sp.featured && !compact ? "is-featured" : ""}">
-                <div class="welfare-sponsor-poster-head">
-                  <span class="welfare-sponsor-poster-title">${escapeHtml(sp.name)}${sp.category ? ` · ${escapeHtml(sp.category)}` : ""}</span>
-                  <div class="welfare-sponsor-poster-tags">
-                    ${previewBadgeHtml}
-                    <span class="sp-zone-ad-tag">${tHtml("赞助")}</span>
-                  </div>
-                </div>
-                <button class="welfare-sponsor-poster-btn" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="${slot}" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" title="${escapeHtml(sp.name)}${sp.tagline ? ` · ${escapeHtml(sp.tagline)}` : ""}" type="button">
-                  <img src="${escapeHtml(cardBannerUrl)}" alt="${escapeHtml(sp.name)}" class="welfare-sponsor-poster-img" draggable="false" />
-                </button>
-                ${posterCouponHtml}
-              </div>
-            `;
-          }
-          return `
-            <div class="welfare-sponsor-card ${sp.featured && !compact ? "is-featured" : ""}">
-              <div class="welfare-sponsor-top">
-                <div class="welfare-sponsor-logo">${logoHtml}</div>
-                <div class="welfare-sponsor-info">
-                  <div class="welfare-sponsor-name-row">
-                    <span class="welfare-sponsor-name">${escapeHtml(sp.name)}</span>
-                    ${sp.category ? `<span class="welfare-sponsor-cat">${escapeHtml(sp.category)}</span>` : ""}
-                    ${badgeHtml}
-                    ${previewBadgeHtml}
-                  </div>
-                  ${sp.tagline ? `<div class="welfare-sponsor-tagline">${escapeHtml(sp.tagline)}</div>` : ""}
-                </div>
-              </div>
-              ${perksHtml}
-              <div class="welfare-sponsor-foot">
-                ${couponHtml}
-                <button class="btn primary mini-test-btn" data-sponsor-visit="${escapeHtml(sp.linkUrl)}" data-sponsor-id="${escapeHtml(sp.id)}" data-sponsor-slot="${slot}" data-sponsor-coupon="${escapeHtml(sp.couponCode || "")}" type="button">${escapeHtml(sp.ctaText || t("前往了解"))} ↗</button>
-              </div>
-            </div>
-          `;
-        })
-        .join("")}
-    </div>
-  `;
-}
-
-function renderProxyPoolIpSponsorControl(isOpen: boolean, disabled: boolean): string {
-  const items = getActiveProxyPoolSponsors();
-  if (items.length === 0) return "";
-  const hasCoupon = items.some((it) => Boolean(it.couponCode));
-  const label =
-    items.length === 1
-      ? t("住宅 IP · {0}", items[0].name.slice(0, 12))
-      : t("住宅 IP ({0})", items.length);
-  const badgeHtml = hasCoupon ? `<span class="welfare-entry-badge accent">${tHtml("赞助")}</span>` : "";
-  return `<button id="pool-ip-sponsor-btn" class="btn mini-test-btn pool-ip-sponsor-btn ${isOpen ? "active" : ""}" type="button" title="${tHtml("查看第三方住宅 IP 赞助信息")}" ${disabled ? "disabled" : ""}><span>${escapeHtml(label)}</span>${badgeHtml}</button>`;
-}
-
-function renderProxyPoolIpSponsorPanel(): string {
-  const items = getActiveProxyPoolSponsors();
-  if (items.length === 0) return "";
-  return `
-    <div class="pool-ip-sponsor-panel">
-      <div class="pool-ip-sponsor-head">
-        <span class="pool-ip-sponsor-title">${tHtml("第三方住宅 IP 赞助")} <span class="modal-hint" style="margin:0">(${items.length})</span></span>
-        <button id="pool-ip-sponsor-close-btn" class="mini-link-btn" type="button">${tHtml("收起")}</button>
-      </div>
-      ${renderSponsorCardsHtml(items, true, "proxy_pool")}
-    </div>
-  `;
-}
 
 function renderAppLogoSvg(className: string): string {
   return `<svg class="${className}" viewBox="0 0 512 512" aria-label="${tHtml("叠号")}" role="img"><rect x="20" y="20" width="472" height="472" rx="112" fill="#1556E8"/><rect x="127" y="130" width="302" height="210" rx="36" fill="#65DED0"/><rect x="83" y="172" width="302" height="210" rx="36" fill="#F7FAFF"/><circle cx="234" cy="247" r="33" fill="#1556E8"/><path d="M 167 333 C 167 308 190 290 220 290 H 248 C 278 290 301 308 301 333 Q 301 342 292 342 H 176 Q 167 342 167 333 Z" fill="#1556E8"/></svg>`;
@@ -5629,12 +4340,6 @@ function renderDesktopLeftRail(state: ManagerSnapshot): string {
                </button>`
             : ""
         }
-        <button id="community-btn" class="wx-rail-util-btn" title="${tHtml("加入 AI 交流群 · QQ 1138663613")}" type="button">
-          ${ICON_COMMUNITY}
-        </button>
-        <button id="sponsor-btn" class="wx-rail-util-btn" title="${tHtml("Token 赞助 · 支持项目持续维护")}" type="button">
-          ${ICON_SPONSOR}
-        </button>
         <button id="settings-btn" class="wx-rail-util-btn ${state.globalShortcutError || updateState.result?.hasUpdate ? "has-warn" : ""}" title="${state.globalShortcutError ? escapeHtml(state.globalShortcutError) : t("设置与外观")}" type="button">
           ${ICON_SETTINGS}
           ${state.globalShortcutError || updateState.result?.hasUpdate ? `<span class="warn-dot" aria-hidden="true"></span>` : ""}
@@ -5788,9 +4493,6 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
           <button class="lg-topbar-chip ${desktopTab === "pools" ? "active" : ""}" data-desktop-tab="pools" type="button">${tHtml("代理池")}</button>
           <button class="lg-topbar-chip ${desktopTab === "notes" ? "active" : ""}" data-desktop-tab="notes" type="button">${tHtml("笔记本")}</button>
           ${extTabsHtml}
-          <button id="topbar-thanks-btn" class="lg-topbar-chip thanks-chip ${modal.kind === "thanks" ? "active" : ""}" title="${tHtml("特别感谢 · 赞赏支持名单")}" type="button">♥ ${tHtml("特别感谢")}</button>
-          ${renderSponsorsTopbarChip()}
-          ${renderWelfareTopbarChip()}
           ${splitModeControlHtml}
         </div>
       </div>
@@ -5811,7 +4513,7 @@ function renderDesktopTopCapsuleBar(state: ManagerSnapshot): string {
               : `<span class="computer-control-dot" aria-hidden="true"></span>`;
           return `<button id="topbar-computer-control-btn" class="glass-icon-pill computer-control-pill ${activeClass}" title="${escapeHtml(tip)}" type="button">${ICON_COMPUTER_CONTROL}${badgeHtml}</button>`;
         })()}
-        <button id="topbar-refresh-btn" class="glass-icon-pill ${topbarRefreshing ? "spinning" : ""}" title="${tHtml("立即刷新云端配置（赞助商 / 福利活动 / 账号状态）")}" type="button" ${topbarRefreshing ? "disabled" : ""}>${ICON_REFRESH}</button>
+        <button id="topbar-refresh-btn" class="glass-icon-pill ${topbarRefreshing ? "spinning" : ""}" title="${tHtml("立即刷新云端配置（账号状态）")}" type="button" ${topbarRefreshing ? "disabled" : ""}>${ICON_REFRESH}</button>
         <button id="glass-cmd-palette-btn" class="glass-cmd-pill" title="${tHtml("打开快速命令与搜索")}" type="button">
           <span>${tHtml("命令")}</span>
           <span class="glass-cmd-kbd">${kbdText}</span>
@@ -6481,7 +5183,6 @@ function renderDesktopMiddleColumn(state: ManagerSnapshot, provider: ProviderInf
       <div class="wx-list-scroll account-list">
         ${bodyHtml}
       </div>
-      ${renderDesktopSidebarSponsorZone()}
       <div id="wx-list-resizer" class="wx-col-resizer wx-list-resizer" title="${tHtml("拖拽缩放账号列表宽度（双击恢复默认，拖至最左收起）")}"></div>
     </section>
   `;
@@ -8150,11 +6851,6 @@ function isModalCloseBlocked(m: ModalMode): boolean {
         m.fileImportBusy
     );
   }
-  if (m.kind === "welfare") {
-    return Boolean(
-      m.joining || m.claimingWinId || m.emailSending || m.emailBinding || m.refreshingPro
-    );
-  }
   return false;
 }
 
@@ -8532,7 +7228,6 @@ function renderUpdateModal(): string {
         ${bodyHtml}
         <div class="modal-footer">
           <button id="modal-cancel-btn" class="btn" type="button" ${updateState.installing ? "disabled" : ""}>${tHtml("关闭")}</button>
-          <button id="update-community-btn" class="btn" type="button">${tHtml("交流群")}</button>
           ${pageBtn}
           ${primaryBtn}
         </div>
@@ -10408,7 +9103,6 @@ function render(): void {
         </div>
         <div class="wx-top-edge-drag" data-wx-drag="1" aria-hidden="true"></div>
         ${renderDesktopTopCapsuleBar(snapshot)}
-        ${renderSponsorBannerStrip("desktop")}
         <div class="wx-workspace-body">
           ${splitLeftVisible ? renderDesktopLeftRail(snapshot) : ""}
           ${
@@ -11237,7 +9931,6 @@ const INPUT_FORM_MODAL_KINDS: ReadonlySet<ModalMode["kind"]> = new Set([
   "proxy-pool",
   "group-knowledge",
   "note-editor",
-  "welfare",
 ]);
 
 function patchSyncModalStatusInPlace(nextSnap: ManagerSnapshot): boolean {
@@ -12366,18 +11059,9 @@ async function bootstrap(): Promise<void> {
   setTimeout(() => {
     void runCheckForUpdates(true);
   }, 3000);
-  let lastWelfareFocusRefreshAt = 0;
-  setTimeout(() => {
-    lastWelfareFocusRefreshAt = Date.now();
-    void refreshWelfareData(true, true);
-  }, 1500);
   window.setInterval(() => {
     void maybeAutoCheckForUpdates();
   }, 30 * 60 * 1000);
-  window.setInterval(() => {
-    lastWelfareFocusRefreshAt = Date.now();
-    void refreshWelfareData(false, true);
-  }, 5 * 60 * 1000);
   window.addEventListener("focus", () => {
     if (clearUnreadForActiveSelection(snapshot)) {
       rerenderPreservingScroll();
@@ -12387,10 +11071,6 @@ async function bootstrap(): Promise<void> {
       syncDesktopLeftPaneWidthToBackend(false);
     }
     void maybeAutoCheckForUpdates();
-    if (Date.now() - lastWelfareFocusRefreshAt > 60 * 1000) {
-      lastWelfareFocusRefreshAt = Date.now();
-      void refreshWelfareData(false, true);
-    }
   });
   window.addEventListener("blur", () => {
     hideQuotaHoverPopover();
@@ -13250,9 +11930,6 @@ function createMainRuntimeContext() {
     get bindComposerDropZone() { return bindComposerDropZone; },
     get bindGroupLiveStatusEvents() { return bindGroupLiveStatusEvents; },
     get bindImChannelEvents() { return bindImChannelEvents; },
-    get bindSidebarSponsorRoot() { return bindSidebarSponsorRoot; },
-    get bindSponsorBannerRoot() { return bindSponsorBannerRoot; },
-    get bindSponsorClickTargets() { return bindSponsorClickTargets; },
     get BRAIN_MODEL_PRESETS() { return BRAIN_MODEL_PRESETS; },
     get BRAIN_PROTOCOL_PROVIDERS() { return BRAIN_PROTOCOL_PROVIDERS; },
     get BROADCAST_CHANNEL_STORAGE_KEY() { return BROADCAST_CHANNEL_STORAGE_KEY; },
@@ -13420,15 +12097,10 @@ function createMainRuntimeContext() {
     get formatLocalDateTime() { return formatLocalDateTime; },
     get formatMessageTextForCopy() { return formatMessageTextForCopy; },
     get formatShortTime() { return formatShortTime; },
-    get formatWelfareDateTime() { return formatWelfareDateTime; },
     get geminiCookieDraft() { return geminiCookieDraft; },
     set geminiCookieDraft(value: typeof geminiCookieDraft) { geminiCookieDraft = value; },
     get geminiShowCookiePaste() { return geminiShowCookiePaste; },
     set geminiShowCookiePaste(value: typeof geminiShowCookiePaste) { geminiShowCookiePaste = value; },
-    get getActiveBannerSponsors() { return getActiveBannerSponsors; },
-    get getActiveProxyPoolSponsors() { return getActiveProxyPoolSponsors; },
-    get getActiveSidebarSponsors() { return getActiveSidebarSponsors; },
-    get getActiveWelfareSponsors() { return getActiveWelfareSponsors; },
     get getBrainEligibleProtocolAccounts() { return getBrainEligibleProtocolAccounts; },
     get getBrainProviderShortLabel() { return getBrainProviderShortLabel; },
     get getCloudSyncIndicator() { return getCloudSyncIndicator; },
@@ -13441,11 +12113,8 @@ function createMainRuntimeContext() {
     get getLatestRoundCompletedReplies() { return getLatestRoundCompletedReplies; },
     get getLocalBrainCandidates() { return getLocalBrainCandidates; },
     get getLocalBrainChannelId() { return getLocalBrainChannelId; },
-    get getMyWinsList() { return getMyWinsList; },
     get getOrCreateMediaBlobUrl() { return getOrCreateMediaBlobUrl; },
-    get getUnclaimedWinsCount() { return getUnclaimedWinsCount; },
     get getUnreadCount() { return getUnreadCount; },
-    get getVisibleSidebarSponsors() { return getVisibleSidebarSponsors; },
     get GROUP_SKILL_PRESETS() { return GROUP_SKILL_PRESETS; },
     get groupApprovalInputDrafts() { return groupApprovalInputDrafts; },
     get groupAttachedFiles() { return groupAttachedFiles; },
@@ -13470,13 +12139,11 @@ function createMainRuntimeContext() {
     set harkStageBusy(value: typeof harkStageBusy) { harkStageBusy = value; },
     get harkStageError() { return harkStageError; },
     set harkStageError(value: typeof harkStageError) { harkStageError = value; },
-    get hasActiveLotteryRound() { return hasActiveLotteryRound; },
     get hasProExtensions() { return hasProExtensions; },
     get hoverPrewarmTimer() { return hoverPrewarmTimer; },
     set hoverPrewarmTimer(value: typeof hoverPrewarmTimer) { hoverPrewarmTimer = value; },
     get ICON_BOLT() { return ICON_BOLT; },
     get ICON_BRAIN() { return ICON_BRAIN; },
-    get ICON_COMMUNITY() { return ICON_COMMUNITY; },
     get ICON_COPY() { return ICON_COPY; },
     get ICON_DASHBOARD() { return ICON_DASHBOARD; },
     get ICON_EDIT() { return ICON_EDIT; },
@@ -13495,7 +12162,6 @@ function createMainRuntimeContext() {
     get ICON_SEARCH() { return ICON_SEARCH; },
     get ICON_SETTINGS() { return ICON_SETTINGS; },
     get ICON_SORT() { return ICON_SORT; },
-    get ICON_SPONSOR() { return ICON_SPONSOR; },
     get ICON_SYNC() { return ICON_SYNC; },
     get ICON_TEMPLATE() { return ICON_TEMPLATE; },
     get ICON_TRASH() { return ICON_TRASH; },
@@ -13520,8 +12186,6 @@ function createMainRuntimeContext() {
     get isRemoteHostedAgent() { return isRemoteHostedAgent; },
     get isSafeExternalHttpUrl() { return isSafeExternalHttpUrl; },
     get isSameKey() { return isSameKey; },
-    get isSponsorBannerDismissible() { return isSponsorBannerDismissible; },
-    get isSponsorBannerPermanentlyHidden() { return isSponsorBannerPermanentlyHidden; },
     get isUnsupportedProvider() { return isUnsupportedProvider; },
     get isUnsupportedProviderId() { return isUnsupportedProviderId; },
     get lastChatFilterBarScrollLeft() { return lastChatFilterBarScrollLeft; },
@@ -13539,7 +12203,6 @@ function createMainRuntimeContext() {
     get localizeProviderShortName() { return localizeProviderShortName; },
     get makeBrainKeyForAccount() { return makeBrainKeyForAccount; },
     get makeBrainKeyForExternalAgent() { return makeBrainKeyForExternalAgent; },
-    get markLotterySeen() { return markLotterySeen; },
     get matchesChatFilterForHit() { return matchesChatFilterForHit; },
     get mediaObjectUrlCache() { return mediaObjectUrlCache; },
     get memberProviderTag() { return memberProviderTag; },
@@ -13566,14 +12229,10 @@ function createMainRuntimeContext() {
     set newTopicConfirmGroupId(value: typeof newTopicConfirmGroupId) { newTopicConfirmGroupId = value; },
     get normalizeCloudProviderUi() { return normalizeCloudProviderUi; },
     get openBrainModal() { return openBrainModal; },
-    get openCommunityModal() { return openCommunityModal; },
     get openCreateGroupModal() { return openCreateGroupModal; },
     get openEditGroupModal() { return openEditGroupModal; },
     get openExternalAgentsModal() { return openExternalAgentsModal; },
     get openGroupKnowledgeModal() { return openGroupKnowledgeModal; },
-    get openSpecialThanksModal() { return openSpecialThanksModal; },
-    get openSponsorsModal() { return openSponsorsModal; },
-    get openWelfareModal() { return openWelfareModal; },
     get parseBatchCookieItems() { return parseBatchCookieItems; },
     get parseCueRoleUuid() { return parseCueRoleUuid; },
     get pdfPreviewPagesCache() { return pdfPreviewPagesCache; },
@@ -13591,7 +12250,6 @@ function createMainRuntimeContext() {
     get readFileAsBase64() { return readFileAsBase64; },
     get rebuildAttachmentsFromMessageMedia() { return rebuildAttachmentsFromMessageMedia; },
     get refreshProxyHealth() { return refreshProxyHealth; },
-    get refreshWelfareData() { return refreshWelfareData; },
     get render() { return render; },
     get renderAccountRowHtml() { return renderAccountRowHtml; },
     get renderAiNoteActionsHtml() { return renderAiNoteActionsHtml; },
@@ -13616,21 +12274,15 @@ function createMainRuntimeContext() {
     get renderMemberAvatarNode() { return renderMemberAvatarNode; },
     get renderMessageMediaHtml() { return renderMessageMediaHtml; },
     get renderMessageTextWithMentions() { return renderMessageTextWithMentions; },
-    get renderMobileMineSponsorZone() { return renderMobileMineSponsorZone; },
     get renderMobileQuickMenu() { return renderMobileQuickMenu; },
-    get renderMobileWelfareEntry() { return renderMobileWelfareEntry; },
     get renderNativeDirectStageCard() { return renderNativeDirectStageCard; },
     get renderPdfPagesFromBase64() { return renderPdfPagesFromBase64; },
     get renderPdfPagesFromUrl() { return renderPdfPagesFromUrl; },
     get renderPresencePip() { return renderPresencePip; },
     get renderProviderLogo() { return renderProviderLogo; },
-    get renderProxyPoolIpSponsorControl() { return renderProxyPoolIpSponsorControl; },
-    get renderProxyPoolIpSponsorPanel() { return renderProxyPoolIpSponsorPanel; },
     get renderQuotaDetailPanel() { return renderQuotaDetailPanel; },
     get renderRightStage() { return renderRightStage; },
     get renderSidebarQuotaStrip() { return renderSidebarQuotaStrip; },
-    get renderSponsorBannerStrip() { return renderSponsorBannerStrip; },
-    get renderSponsorCardsHtml() { return renderSponsorCardsHtml; },
     get renderUnreadBadgeHtml() { return renderUnreadBadgeHtml; },
     get renderUpdateModal() { return renderUpdateModal; },
     get renderUserAvatarHtml() { return renderUserAvatarHtml; },
@@ -13673,7 +12325,6 @@ function createMainRuntimeContext() {
     get setDesktopSplitViewMode() { return setDesktopSplitViewMode; },
     get setLanguage() { return setLanguage; },
     get setModal() { return setModal; },
-    get setSponsorBannerPermanentlyHidden() { return setSponsorBannerPermanentlyHidden; },
     get shouldShowChatTimeDivider() { return shouldShowChatTimeDivider; },
     get shouldShowOfficialSyncPanel() { return shouldShowOfficialSyncPanel; },
     get shouldShowProAccountUi() { return shouldShowProAccountUi; },
@@ -13695,8 +12346,6 @@ function createMainRuntimeContext() {
     get syncingMsgIds() { return syncingMsgIds; },
     get syncNativeLanguage() { return syncNativeLanguage; },
     get syncProLicenseStatus() { return syncProLicenseStatus; },
-    get syncSponsorBannerRotation() { return syncSponsorBannerRotation; },
-    get syncSponsorSidebarRotation() { return syncSponsorSidebarRotation; },
     get syncViewModeFromSnapshot() { return syncViewModeFromSnapshot; },
     get t() { return t; },
     get tBackend() { return tBackend; },
@@ -13713,7 +12362,6 @@ function createMainRuntimeContext() {
     set topbarRefreshing(value: typeof topbarRefreshing) { topbarRefreshing = value; },
     get touchChatActivity() { return touchChatActivity; },
     get trackFeature() { return trackFeature; },
-    get trackSponsorImpressions() { return trackSponsorImpressions; },
     get UI_ZOOM_MAX() { return UI_ZOOM_MAX; },
     get UI_ZOOM_MIN() { return UI_ZOOM_MIN; },
     get UI_ZOOM_PRESETS() { return UI_ZOOM_PRESETS; },
@@ -13725,7 +12373,6 @@ function createMainRuntimeContext() {
     get usesNativeDirectStage() { return usesNativeDirectStage; },
     get viewMode() { return viewMode; },
     set viewMode(value: typeof viewMode) { viewMode = value; },
-    get welfareState() { return welfareState; },
     get xiaodouCookieDraft() { return xiaodouCookieDraft; },
     set xiaodouCookieDraft(value: typeof xiaodouCookieDraft) { xiaodouCookieDraft = value; },
     get xiaodouLoginTab() { return xiaodouLoginTab; },

@@ -1,5 +1,5 @@
 import type { MainRuntimeContext, ModalMode, SettingsTab, MobileTab, DesktopTab, DesktopSplitViewMode, DesktopChatSortMode, DirectDraftAttachment, ProxyPoolNodeTestResult, ProxyPoolSubLatency, BatchImportAccountsUiResult, DesktopSocialSwitchMode } from "./main";
-import type { ManagerSnapshot, ProviderInfo, LotteryWinItem, ExternalAgentKind, SubscriptionNode, PromptTemplate, CloudAccountDevicesResponse, CloudSyncProvider, ProviderId, ExternalAgentRecord, AccountKey, GroupTaskCardStatus, LotteryJoinResult, GroupWorkflowMode, PickedLocalAttachment, BrowserBridgeStatus, ImChannelRuntimeStatus, ProLicenseStatusSnapshot, SelfHostedDeviceInfo, CloudSyncTestResult, CloudSyncPushResult, ImportSyncBundleResponse, CloudSyncConfigQrResult, ScanQrResult, LanSyncShareInfo, ExportSyncBundleResponse, ProxyPool, ProxyTestResult, DiagnosticPreview, DiagnosticSubmitResult, BrowserBridgeUpdateResponse, SiteAdaptersSnapshot, GroupRelayTemplate, DesktopQueueStatus, ComputerUseApprovalMode, DesktopPermissionStatus, LocalMcpStatus, McpTransportKind, McpServerConfig, McpToolTestResult, LocalGatewayPool, LocalGatewayConfig, LocalGatewayStatus, GatewayRoutingStrategy, LocalGatewayPoolTestResult, ThemeMode, AppearanceDensity } from "./types";
+import type { ManagerSnapshot, ProviderInfo, ExternalAgentKind, SubscriptionNode, PromptTemplate, CloudAccountDevicesResponse, CloudSyncProvider, ProviderId, ExternalAgentRecord, AccountKey, GroupTaskCardStatus, GroupWorkflowMode, PickedLocalAttachment, BrowserBridgeStatus, ImChannelRuntimeStatus, ProLicenseStatusSnapshot, SelfHostedDeviceInfo, CloudSyncTestResult, CloudSyncPushResult, ImportSyncBundleResponse, CloudSyncConfigQrResult, ScanQrResult, LanSyncShareInfo, ExportSyncBundleResponse, ProxyPool, ProxyTestResult, DiagnosticPreview, DiagnosticSubmitResult, BrowserBridgeUpdateResponse, SiteAdaptersSnapshot, GroupRelayTemplate, DesktopQueueStatus, ComputerUseApprovalMode, DesktopPermissionStatus, LocalMcpStatus, McpTransportKind, McpServerConfig, McpToolTestResult, LocalGatewayPool, LocalGatewayConfig, LocalGatewayStatus, GatewayRoutingStrategy, LocalGatewayPoolTestResult, ThemeMode, AppearanceDensity } from "./types";
 import type { BatchCookieItemDraft } from "./batch_cookie_parser";
 
 export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: ManagerSnapshot, provider: ProviderInfo): void {
@@ -1308,24 +1308,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
     __mainRuntimeContext.rerenderPreservingScroll();
   });
 
-  document.querySelector("#community-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    void __mainRuntimeContext.openCommunityModal(false);
-  });
-
-  document.querySelector("#sponsor-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    void __mainRuntimeContext.setModal({ kind: "sponsor" });
-  });
-
-  document.querySelector("#settings-community-btn")?.addEventListener("click", () => {
-    void __mainRuntimeContext.openCommunityModal(false);
-  });
-
-  document.querySelector("#settings-sponsor-btn")?.addEventListener("click", () => {
-    void __mainRuntimeContext.setModal({ kind: "sponsor" });
-  });
-
   document.querySelector("#settings-update-btn")?.addEventListener("click", async () => {
     await __mainRuntimeContext.setModal({ kind: "update" });
     const stale =
@@ -1334,31 +1316,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
     if (stale && !__mainRuntimeContext.updateState.checking && !__mainRuntimeContext.updateState.installing) {
       await __mainRuntimeContext.runCheckForUpdates(false);
     }
-  });
-
-  document.querySelector("#update-community-btn")?.addEventListener("click", () => {
-    void __mainRuntimeContext.openCommunityModal(false);
-  });
-
-  document.querySelector("#community-refresh-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind === "community" && !__mainRuntimeContext.modal.loading) {
-      void __mainRuntimeContext.openCommunityModal(true);
-    }
-  });
-
-  document.querySelector("#topbar-thanks-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    void __mainRuntimeContext.openSpecialThanksModal(false);
-  });
-
-  document.querySelector("#thanks-refresh-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind === "thanks" && !__mainRuntimeContext.modal.loading) {
-      void __mainRuntimeContext.openSpecialThanksModal(true);
-    }
-  });
-
-  document.querySelector("#thanks-open-sponsor-btn")?.addEventListener("click", () => {
-    void __mainRuntimeContext.setModal({ kind: "sponsor" });
   });
 
   document.querySelector("#topbar-computer-control-btn")?.addEventListener("click", (ev) => {
@@ -1372,7 +1329,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
     __mainRuntimeContext.render();
     try {
       await Promise.all([
-        __mainRuntimeContext.refreshWelfareData(true, false),
         __mainRuntimeContext.snapshot?.cloudAccount?.loggedIn
           ? __mainRuntimeContext.invoke<ManagerSnapshot>("account_refresh_profile")
               .then((nextSnap) => {
@@ -1385,413 +1341,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
       __mainRuntimeContext.topbarRefreshing = false;
       __mainRuntimeContext.render();
     }
-  });
-
-  document.querySelector("#topbar-sponsors-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    __mainRuntimeContext.trackFeature("sponsors.open");
-    void __mainRuntimeContext.openSponsorsModal(false);
-  });
-
-  document.querySelector("#mobile-sponsors-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    __mainRuntimeContext.trackFeature("sponsors.open");
-    void __mainRuntimeContext.openSponsorsModal(false);
-  });
-
-  document.querySelector("#topbar-welfare-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    __mainRuntimeContext.trackFeature("welfare.open");
-    void __mainRuntimeContext.openWelfareModal(undefined, false);
-  });
-
-  document.querySelector("#mobile-welfare-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    __mainRuntimeContext.trackFeature("welfare.open");
-    void __mainRuntimeContext.openWelfareModal(undefined, false);
-  });
-
-  document.querySelector("#mobile-my-wins-btn")?.addEventListener("click", () => {
-    if (__mainRuntimeContext.modal.kind !== "none") return;
-    __mainRuntimeContext.trackFeature("welfare.wins_open");
-    void __mainRuntimeContext.openWelfareModal("wins", true);
-  });
-
-  __mainRuntimeContext.bindSponsorClickTargets(document);
-
-  const bannerRoot = document.querySelector<HTMLElement>("[data-sponsor-banner-root]");
-  if (bannerRoot) {
-    __mainRuntimeContext.bindSponsorBannerRoot(bannerRoot);
-  } else {
-    __mainRuntimeContext.syncSponsorBannerRotation(0);
-  }
-
-  const sidebarSponsorRoot = document.querySelector<HTMLElement>("[data-sponsor-sidebar-root]");
-  if (sidebarSponsorRoot) {
-    __mainRuntimeContext.bindSidebarSponsorRoot(sidebarSponsorRoot);
-  } else {
-    __mainRuntimeContext.syncSponsorSidebarRotation(0);
-  }
-
-  const mineSponsorRoot = document.querySelector<HTMLElement>("[data-sponsor-mine-root]");
-  if (mineSponsorRoot) {
-    const activeSidebars = __mainRuntimeContext.getVisibleSidebarSponsors();
-    if (activeSidebars.length > 0) {
-      __mainRuntimeContext.trackSponsorImpressions(activeSidebars, "sidebar_card");
-    }
-  }
-
-  if (__mainRuntimeContext.modal.kind === "sponsors") {
-    document.querySelectorAll<HTMLButtonElement>("[data-sponsors-cat]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (__mainRuntimeContext.modal.kind !== "sponsors") return;
-        __mainRuntimeContext.modal.category = btn.dataset.sponsorsCat || "all";
-        __mainRuntimeContext.rerenderPreservingScroll();
-      });
-    });
-
-    document.querySelector("#sponsors-refresh-btn")?.addEventListener("click", async () => {
-      const cur = __mainRuntimeContext.modal;
-      if (cur.kind !== "sponsors" || cur.loading) return;
-      cur.loading = true;
-      __mainRuntimeContext.rerenderPreservingScroll();
-      try {
-        await __mainRuntimeContext.refreshWelfareData(true, false);
-        if (__mainRuntimeContext.modal === cur) {
-          if (__mainRuntimeContext.getActiveWelfareSponsors().length === 0) {
-            await __mainRuntimeContext.setModal({ kind: "none" });
-            return;
-          }
-          __mainRuntimeContext.trackSponsorImpressions(__mainRuntimeContext.getActiveWelfareSponsors(), "welfare");
-        }
-      } finally {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.loading = false;
-          __mainRuntimeContext.rerenderPreservingScroll();
-        }
-      }
-    });
-  }
-
-  if (__mainRuntimeContext.modal.kind === "welfare") {
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (__mainRuntimeContext.modal.kind !== "welfare") return;
-        const tab: "lottery" | "wins" = btn.dataset.welfareTab === "wins" ? "wins" : "lottery";
-        __mainRuntimeContext.modal.tab = tab;
-        __mainRuntimeContext.modal.error = undefined;
-        __mainRuntimeContext.modal.message = undefined;
-        if (tab === "lottery") __mainRuntimeContext.markLotterySeen();
-        __mainRuntimeContext.rerenderPreservingScroll();
-      });
-    });
-
-    document.querySelector("#welfare-refresh-btn")?.addEventListener("click", async () => {
-      const cur = __mainRuntimeContext.modal;
-      if (cur.kind !== "welfare" || cur.loading) return;
-      cur.loading = true;
-      cur.error = undefined;
-      __mainRuntimeContext.rerenderPreservingScroll();
-      try {
-        await __mainRuntimeContext.refreshWelfareData(true, false);
-        if (__mainRuntimeContext.modal === cur) {
-          const nextHasRound = __mainRuntimeContext.hasActiveLotteryRound();
-          const nextHasWins = __mainRuntimeContext.getMyWinsList().length > 0 || Boolean(__mainRuntimeContext.snapshot?.cloudAccount?.loggedIn);
-          if (!nextHasRound && !nextHasWins && cur.tab !== "wins") {
-            await __mainRuntimeContext.setModal({ kind: "none" });
-            return;
-          }
-          if (cur.tab === "lottery" && !nextHasRound) {
-            cur.tab = "wins";
-          }
-          if (cur.tab === "lottery") __mainRuntimeContext.markLotterySeen();
-        }
-      } finally {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.loading = false;
-          __mainRuntimeContext.rerenderPreservingScroll();
-        }
-      }
-    });
-
-    document.querySelector("#welfare-open-account-btn")?.addEventListener("click", () => {
-      void openAccountModal();
-    });
-
-    document.querySelector<HTMLInputElement>("#welfare-email-input")?.addEventListener("input", (ev) => {
-      if (__mainRuntimeContext.modal.kind === "welfare") {
-        __mainRuntimeContext.modal.emailDraft = (ev.currentTarget as HTMLInputElement).value;
-      }
-    });
-
-    document.querySelector<HTMLInputElement>("#welfare-email-code-input")?.addEventListener("input", (ev) => {
-      if (__mainRuntimeContext.modal.kind === "welfare") {
-        __mainRuntimeContext.modal.emailCodeDraft = (ev.currentTarget as HTMLInputElement).value;
-      }
-    });
-
-    document.querySelector("#welfare-send-email-code-btn")?.addEventListener("click", async () => {
-      const cur = __mainRuntimeContext.modal;
-      if (cur.kind !== "welfare" || cur.emailSending || cur.emailBinding) return;
-      const email = cur.emailDraft.trim();
-      if (!email) {
-        cur.error = __mainRuntimeContext.t("请先输入邮箱地址");
-        __mainRuntimeContext.rerenderPreservingScroll();
-        return;
-      }
-      cur.emailSending = true;
-      cur.error = undefined;
-      cur.emailHint = undefined;
-      __mainRuntimeContext.rerenderPreservingScroll();
-      try {
-        const msg = await __mainRuntimeContext.invoke<string>("send_account_email_code", { email });
-        if (__mainRuntimeContext.modal === cur) {
-          cur.emailHint = msg || __mainRuntimeContext.t("验证码已发送，请查收邮件");
-        }
-      } catch (err) {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.error = String(err);
-        }
-      } finally {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.emailSending = false;
-          __mainRuntimeContext.rerenderPreservingScroll();
-        }
-      }
-    });
-
-    document.querySelector("#welfare-bind-email-btn")?.addEventListener("click", async () => {
-      const cur = __mainRuntimeContext.modal;
-      if (cur.kind !== "welfare" || cur.emailBinding) return;
-      const email = cur.emailDraft.trim();
-      const code = cur.emailCodeDraft.trim();
-      if (!email || !code) {
-        cur.error = __mainRuntimeContext.t("请填写邮箱和验证码");
-        __mainRuntimeContext.rerenderPreservingScroll();
-        return;
-      }
-      cur.emailBinding = true;
-      cur.error = undefined;
-      cur.emailHint = undefined;
-      __mainRuntimeContext.rerenderPreservingScroll();
-      try {
-        const msg = await __mainRuntimeContext.invoke<string>("bind_account_email", { email, code });
-        await __mainRuntimeContext.refreshWelfareData(true, false);
-        if (__mainRuntimeContext.modal === cur) {
-          cur.emailCodeDraft = "";
-          cur.message = msg || __mainRuntimeContext.t("邮箱验证成功，现在可以参与报名");
-        }
-      } catch (err) {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.error = String(err);
-        }
-      } finally {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.emailBinding = false;
-          __mainRuntimeContext.rerenderPreservingScroll();
-        }
-      }
-    });
-
-    document.querySelector("#welfare-join-lottery-btn")?.addEventListener("click", async () => {
-      const cur = __mainRuntimeContext.modal;
-      if (cur.kind !== "welfare" || cur.joining) return;
-      const roundId = __mainRuntimeContext.welfareState.lottery?.round?.id ?? null;
-      cur.joining = true;
-      cur.error = undefined;
-      cur.message = undefined;
-      __mainRuntimeContext.rerenderPreservingScroll();
-      try {
-        const res = await __mainRuntimeContext.invoke<LotteryJoinResult>("join_lottery", { roundId });
-        __mainRuntimeContext.trackFeature("lottery.join");
-        await __mainRuntimeContext.refreshWelfareData(true, false);
-        if (__mainRuntimeContext.modal === cur) {
-          cur.message = res.alreadyJoined ? __mainRuntimeContext.t("你已报名本期抽奖") : __mainRuntimeContext.t("报名成功，祝你好运！");
-        }
-      } catch (err) {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.error = String(err);
-        }
-      } finally {
-        if (__mainRuntimeContext.modal === cur) {
-          cur.joining = false;
-          __mainRuntimeContext.rerenderPreservingScroll();
-        }
-      }
-    });
-
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-copy]").forEach((btn) => {
-      btn.addEventListener("click", (ev) => {
-        const target = ev.currentTarget as HTMLButtonElement;
-        const text = target.dataset.welfareCopy ?? "";
-        void __mainRuntimeContext.copyTextWithFlash(text, target, __mainRuntimeContext.t("已复制"));
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-open-link]").forEach((btn) => {
-      btn.addEventListener("click", async (ev) => {
-        const url = (ev.currentTarget as HTMLButtonElement).dataset.welfareOpenLink ?? "";
-        if (!url) return;
-        await __mainRuntimeContext.invoke("open_external_url", { url }).catch((err) => {
-          if (__mainRuntimeContext.modal.kind === "welfare") {
-            __mainRuntimeContext.modal.error = __mainRuntimeContext.t("打开链接失败：{0}", String(err));
-            __mainRuntimeContext.rerenderPreservingScroll();
-          }
-        });
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-claim-win]").forEach((btn) => {
-      btn.addEventListener("click", async (ev) => {
-        const cur = __mainRuntimeContext.modal;
-        if (cur.kind !== "welfare" || cur.claimingWinId) return;
-        const winId = (ev.currentTarget as HTMLButtonElement).dataset.welfareClaimWin ?? "";
-        if (!winId) return;
-        cur.claimingWinId = winId;
-        cur.error = undefined;
-        cur.message = undefined;
-        __mainRuntimeContext.rerenderPreservingScroll();
-        try {
-          const updated = await __mainRuntimeContext.invoke<LotteryWinItem>("claim_lottery_win", { winId });
-          __mainRuntimeContext.trackFeature("lottery.claim");
-          const prevList = __mainRuntimeContext.getMyWinsList();
-          const nextList = prevList.some((x) => x.id === updated.id)
-            ? prevList.map((x) => (x.id === updated.id ? updated : x))
-            : [updated, ...prevList];
-          __mainRuntimeContext.welfareState.myWins = nextList;
-          __mainRuntimeContext.welfareState.unclaimedCount = nextList.filter((x) => x.status === "issued").length;
-          if (__mainRuntimeContext.welfareState.lottery) {
-            __mainRuntimeContext.welfareState.lottery.myWins = nextList;
-            __mainRuntimeContext.welfareState.lottery.unclaimedCount = __mainRuntimeContext.welfareState.unclaimedCount;
-            if (__mainRuntimeContext.welfareState.lottery.myWin?.id === updated.id) {
-              __mainRuntimeContext.welfareState.lottery.myWin = updated;
-            }
-          }
-          if (__mainRuntimeContext.modal === cur) {
-            const set = new Set(cur.revealedWinIds ?? []);
-            set.add(winId);
-            cur.revealedWinIds = Array.from(set);
-            cur.message =
-              updated.prizeKind === "pro_days"
-                ? __mainRuntimeContext.t("已领取 Pro 会员奖品，可点击下方按钮刷新本机授权")
-                : __mainRuntimeContext.t("领取成功，奖品详情已展开");
-          }
-        } catch (err) {
-          if (__mainRuntimeContext.modal === cur) {
-            cur.error = String(err);
-          }
-        } finally {
-          if (__mainRuntimeContext.modal === cur) {
-            cur.claimingWinId = undefined;
-            __mainRuntimeContext.rerenderPreservingScroll();
-          }
-        }
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-toggle-reveal]").forEach((btn) => {
-      btn.addEventListener("click", (ev) => {
-        if (__mainRuntimeContext.modal.kind !== "welfare") return;
-        const winId = (ev.currentTarget as HTMLButtonElement).dataset.welfareToggleReveal ?? "";
-        if (!winId) return;
-        const set = new Set(__mainRuntimeContext.modal.revealedWinIds ?? []);
-        if (set.has(winId)) set.delete(winId);
-        else set.add(winId);
-        __mainRuntimeContext.modal.revealedWinIds = Array.from(set);
-        __mainRuntimeContext.rerenderPreservingScroll();
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-import-proxy]").forEach((btn) => {
-      btn.addEventListener("click", async (ev) => {
-        const winId = (ev.currentTarget as HTMLButtonElement).dataset.welfareImportProxy ?? "";
-        const win = __mainRuntimeContext.getMyWinsList().find((x) => x.id === winId);
-        if (!win) return;
-        const payload = (win.payload && typeof win.payload === "object" ? win.payload : {}) as NonNullable<LotteryWinItem["payload"]>;
-        const nodeUrl = (payload.url || win.rewardCode || "").trim();
-        if (!nodeUrl) return;
-        const isSub =
-          (payload.nodeType || payload.format || "subscription") !== "single" &&
-          /^https?:\/\//i.test(nodeUrl);
-        const relayCfg = __mainRuntimeContext.snapshot?.settings.relayProxy;
-        const poolName = [payload.region, win.prizeName].filter(Boolean).join(" · ").slice(0, 36) || __mainRuntimeContext.t("中奖代理池");
-        __mainRuntimeContext.trackFeature("lottery.import_proxy");
-        await __mainRuntimeContext.setModal({
-          kind: "proxy-pool",
-          poolId: null,
-          createOnly: true,
-          nameDraft: poolName,
-          proxiesDraft: isSub ? "" : nodeUrl,
-          timezoneDraft: "",
-          bypassTunDraft: true,
-          dynamicRotatingDraft: false,
-          selectedAccounts: [],
-          sourceTab: isSub ? "sub" : "manual",
-          subUrlDraft: isSub ? nodeUrl : "",
-          subFilterDraft: "",
-          subNodes: [],
-          relayEnabledDraft: Boolean(relayCfg?.enabled),
-          relayPoolIdDraft: relayCfg?.poolId ?? "",
-          relayNodeIdDraft: relayCfg?.nodeId ?? "",
-          relayManualUrlDraft: relayCfg?.manualUrl ?? "",
-          relayBypassTunDraft: relayCfg?.bypassTun ?? true,
-          relayEnableIpv6Draft: Boolean(relayCfg?.enableIpv6),
-        });
-      });
-    });
-
-    document.querySelectorAll<HTMLButtonElement>("[data-welfare-refresh-pro]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const cur = __mainRuntimeContext.modal;
-        if (cur.kind !== "welfare" || cur.refreshingPro) return;
-        cur.refreshingPro = true;
-        cur.error = undefined;
-        cur.message = undefined;
-        __mainRuntimeContext.rerenderPreservingScroll();
-        try {
-          __mainRuntimeContext.acceptSnapshot(await __mainRuntimeContext.invoke<ManagerSnapshot>("account_refresh_profile"));
-          await __mainRuntimeContext.syncProLicenseStatus(true);
-          if (__mainRuntimeContext.modal === cur) {
-            cur.message = __mainRuntimeContext.t("已刷新云端 Pro 授权状态");
-          }
-        } catch (err) {
-          if (__mainRuntimeContext.modal === cur) {
-            cur.error = String(err);
-          }
-        } finally {
-          if (__mainRuntimeContext.modal === cur) {
-            cur.refreshingPro = false;
-            __mainRuntimeContext.rerenderPreservingScroll();
-          }
-        }
-      });
-    });
-  }
-
-  document.querySelectorAll<HTMLButtonElement>("[data-copy-wechat]").forEach((btn) => {
-    btn.addEventListener("click", (ev) => {
-      const target = ev.currentTarget as HTMLButtonElement;
-      const wechatId = target.dataset.copyWechat ?? "";
-      void __mainRuntimeContext.copyTextWithFlash(wechatId, target, __mainRuntimeContext.t("已复制群号"));
-    });
-  });
-
-  document.querySelector("#community-copy-telegram-btn")?.addEventListener("click", (ev) => {
-    const btn = ev.currentTarget as HTMLButtonElement;
-    const telegramUrl = btn.dataset.copyTelegram ?? "";
-    void __mainRuntimeContext.copyTextWithFlash(telegramUrl, btn, __mainRuntimeContext.t("已复制链接"));
-  });
-
-  document.querySelector("#community-open-telegram-btn")?.addEventListener("click", async (ev) => {
-    const url = (ev.currentTarget as HTMLButtonElement).dataset.telegramUrl;
-    if (!url) return;
-    await __mainRuntimeContext.invoke("open_external_url", { url }).catch(() => {});
-  });
-
-  document.querySelector("#community-open-github-btn")?.addEventListener("click", async (ev) => {
-    const url = (ev.currentTarget as HTMLButtonElement).dataset.githubUrl;
-    if (!url) return;
-    await __mainRuntimeContext.invoke("open_external_url", { url }).catch(() => {});
   });
 
   document.querySelectorAll<HTMLElement>("[data-wx-drag]").forEach((el) => {
@@ -3738,7 +3287,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
         if (opSeq !== __mainRuntimeContext.accountAuthOpSeq) return;
         __mainRuntimeContext.syncViewModeFromSnapshot(__mainRuntimeContext.snapshot);
         await __mainRuntimeContext.syncProLicenseStatus(true);
-        void __mainRuntimeContext.refreshWelfareData(true, true);
         if (opSeq !== __mainRuntimeContext.accountAuthOpSeq) return;
         if (__mainRuntimeContext.modal === cur) {
           cur.password = "";
@@ -3824,11 +3372,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
 
     document.querySelector("#account-auth-submit-btn")?.addEventListener("click", () => {
       void submitAccountAuth();
-    });
-
-    document.querySelector("#account-open-my-wins-btn")?.addEventListener("click", () => {
-      __mainRuntimeContext.trackFeature("welfare.wins_open");
-      void __mainRuntimeContext.openWelfareModal("wins", true);
     });
 
     document.querySelector("#account-refresh-btn")?.addEventListener("click", () => {
@@ -3948,7 +3491,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
         __mainRuntimeContext.snapshot = await __mainRuntimeContext.invoke<ManagerSnapshot>("account_logout");
         __mainRuntimeContext.syncViewModeFromSnapshot(__mainRuntimeContext.snapshot);
         await __mainRuntimeContext.syncProLicenseStatus(false);
-        void __mainRuntimeContext.refreshWelfareData(true, true);
         if (__mainRuntimeContext.modal === cur) {
           cur.devices = null;
           cur.password = "";
@@ -5578,22 +5120,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
         }
         __mainRuntimeContext.render();
       });
-    });
-
-    document.querySelector("#pool-ip-sponsor-btn")?.addEventListener("click", () => {
-      if (__mainRuntimeContext.modal.kind !== "proxy-pool") return;
-      __mainRuntimeContext.modal.ipSponsorsOpen = !__mainRuntimeContext.modal.ipSponsorsOpen;
-      if (__mainRuntimeContext.modal.ipSponsorsOpen) {
-        __mainRuntimeContext.trackFeature("sponsor.proxy_pool_open");
-        __mainRuntimeContext.trackSponsorImpressions(__mainRuntimeContext.getActiveProxyPoolSponsors(), "proxy_pool");
-      }
-      __mainRuntimeContext.rerenderPreservingScroll();
-    });
-
-    document.querySelector("#pool-ip-sponsor-close-btn")?.addEventListener("click", () => {
-      if (__mainRuntimeContext.modal.kind !== "proxy-pool") return;
-      __mainRuntimeContext.modal.ipSponsorsOpen = false;
-      __mainRuntimeContext.rerenderPreservingScroll();
     });
 
     document.querySelector<HTMLSelectElement>("#pool-test-target-select")?.addEventListener("change", (ev) => {
@@ -10819,10 +10345,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
   document.querySelector<HTMLInputElement>("#appearance-perf-mode")?.addEventListener("change", (ev) => {
     __mainRuntimeContext.updateAppearanceConfig({ performanceMode: Boolean((ev.currentTarget as HTMLInputElement).checked) }, false);
   });
-  document.querySelector<HTMLInputElement>("#appearance-sponsor-banner-enabled")?.addEventListener("change", (ev) => {
-    __mainRuntimeContext.setSponsorBannerPermanentlyHidden(!Boolean((ev.currentTarget as HTMLInputElement).checked));
-  });
-
   document.querySelectorAll<HTMLElement>("[data-open-external]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const url = btn.dataset.openExternal;
@@ -10862,10 +10384,6 @@ export function bindEvents(__mainRuntimeContext: MainRuntimeContext, state: Mana
         await openSettingsModal("appearance");
       } else if (act === "cycle-theme") {
         __mainRuntimeContext.cycleThemeMode();
-      } else if (act === "open-community") {
-        await __mainRuntimeContext.openCommunityModal(false);
-      } else if (act === "open-sponsor") {
-        await __mainRuntimeContext.setModal({ kind: "sponsor" });
       } else if (act && __mainRuntimeContext.snapshot && !__mainRuntimeContext.isMobilePlatform(__mainRuntimeContext.snapshot.platform)) {
         const extCtx = __mainRuntimeContext.buildDesktopExtensionContext(__mainRuntimeContext.snapshot);
         for (const ext of __mainRuntimeContext.getDesktopExtensions()) {

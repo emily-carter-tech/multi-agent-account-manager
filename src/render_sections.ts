@@ -1738,7 +1738,6 @@ export function renderMobileMessagesTab(__mainRuntimeContext: MainRuntimeContext
       <input id="mobile-messages-search" class="mobile-search-input" type="search" placeholder="${__mainRuntimeContext.tHtml("搜索对话、账号或群聊")}" value="${__mainRuntimeContext.escapeHtml(__mainRuntimeContext.mobileMessagesQuery)}" />
       ${__mainRuntimeContext.mobileMessagesQuery ? `<button id="mobile-messages-search-clear" class="mini-link-btn" type="button">${__mainRuntimeContext.tHtml("清空")}</button>` : ""}
     </div>
-    ${__mainRuntimeContext.renderSponsorBannerStrip("mobile")}
     ${__mainRuntimeContext.renderChatPlatformFilterBar(state, "mobile")}
     ${conflictsHtml}
     <div class="mobile-im-scroll">${bodyHtml}</div>
@@ -2085,8 +2084,6 @@ export function renderMobileMeTab(__mainRuntimeContext: MainRuntimeContext, stat
           `;
         })()}
 
-        ${__mainRuntimeContext.renderMobileMineSponsorZone()}
-
         <div class="me-section-title">${__mainRuntimeContext.tHtml("账号与协作")}</div>
         <div class="me-section">
           <button id="open-dashboard-btn" class="me-cell" type="button">
@@ -2200,8 +2197,6 @@ export function renderMobileMeTab(__mainRuntimeContext: MainRuntimeContext, stat
           }
         </div>
 
-        ${__mainRuntimeContext.renderMobileWelfareEntry()}
-
         <div class="me-section-title">${__mainRuntimeContext.tHtml("偏好与系统")}</div>
         <div class="me-section">
           <button id="settings-btn" class="me-cell" type="button">
@@ -2226,22 +2221,6 @@ export function renderMobileMeTab(__mainRuntimeContext: MainRuntimeContext, stat
               <span class="me-cell-label">${__mainRuntimeContext.tHtml("检查更新")}</span>
             </span>
             ${hasUpdate ? `<span class="me-update-badge">v${__mainRuntimeContext.escapeHtml(__mainRuntimeContext.updateState.result!.latestVersion)}</span>` : ""}
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="community-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${__mainRuntimeContext.ICON_COMMUNITY}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${__mainRuntimeContext.tHtml("AI 交流群")}</span>
-              <span class="me-cell-sub">${__mainRuntimeContext.tHtml("QQ 群 1138663613 · 微信群 · Telegram 群")}</span>
-            </span>
-            <span class="me-cell-arrow">›</span>
-          </button>
-          <button id="sponsor-btn" class="me-cell" type="button">
-            <span class="me-cell-icon">${__mainRuntimeContext.ICON_SPONSOR}</span>
-            <span class="me-cell-main">
-              <span class="me-cell-label">${__mainRuntimeContext.tHtml("Token 赞助")}</span>
-              <span class="me-cell-sub">${__mainRuntimeContext.tHtml("微信支付 · 支付宝 · 币安支付")}</span>
-            </span>
             <span class="me-cell-arrow">›</span>
           </button>
         </div>
@@ -2650,7 +2629,6 @@ export function renderMobileContactsTab(__mainRuntimeContext: MainRuntimeContext
       <input id="mobile-contact-search" class="mobile-search-input" type="search" placeholder="${__mainRuntimeContext.tHtml("搜索账号或群聊")}" value="${__mainRuntimeContext.escapeHtml(__mainRuntimeContext.mobileContactQuery)}" />
       ${__mainRuntimeContext.mobileContactQuery ? `<button id="mobile-contact-search-clear" class="mini-link-btn" type="button">${__mainRuntimeContext.tHtml("清空")}</button>` : ""}
     </div>
-    ${__mainRuntimeContext.renderSponsorBannerStrip("mobile")}
     ${conflictsHtml}
     <div class="mobile-im-scroll">
       <div class="qq-group-list">
