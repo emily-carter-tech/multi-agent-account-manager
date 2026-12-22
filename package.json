@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test": "node --experimental-strip-types --test"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",
@@ -24,5 +25,8 @@
     "@types/react-dom": "^19.3.0",
     "typescript": "^5.7.3",
     "vite": "^6.2.0"
+  },
+  "engines": {
+    "node": ">=22.6.0"
   }
 }

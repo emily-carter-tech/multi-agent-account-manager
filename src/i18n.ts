@@ -1,4 +1,4 @@
-import { english } from "./locales/en";
+import { english } from "./locales/en.ts";
 
 export type AppLanguage = "zh-CN" | "en";
 
