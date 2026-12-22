@@ -685,7 +685,6 @@ const mediaImageDimensions = new Map<string, { width: number; height: number }>(
 const mediaVideoDimensions = new Map<string, { width: number; height: number }>();
 const pdfPreviewPagesCache = new Map<string, { pageCount: number; pages: string[] }>();
 const pdfPreviewLoadingPromises = new Map<string, Promise<{ pageCount: number; pages: string[] }>>();
-let pdfWorkerConfigured = false;
 
 function isSafeExternalHttpUrl(raw: string): boolean {
   return /^https?:\/\//i.test(raw.trim());
@@ -711,111 +710,26 @@ async function renderPdfPagesFromBytes(
   }
   const inflight = pdfPreviewLoadingPromises.get(cacheKey);
   if (inflight) return inflight;
-
   const taskPromise = (async () => {
-    const [pdfjs, workerMod] = await Promise.all([
-      import("pdfjs-dist"),
-      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
-    ]);
-    if (!pdfWorkerConfigured) {
-      pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
-      pdfWorkerConfigured = true;
-    }
-    const loadingTask = pdfjs.getDocument({ data: bytes });
-    const pages: string[] = [];
-    try {
-      const pdf = await loadingTask.promise;
-      const pageCount = pdf.numPages;
-      const limit = Math.min(pageCount, 30);
-      for (let pageNum = 1; pageNum <= limit; pageNum += 1) {
-        const page = await pdf.getPage(pageNum);
-        try {
-          const baseVp = page.getViewport({ scale: 1 });
-          const scale = Math.min(2.2, Math.max(1.5, 1100 / Math.max(baseVp.width, 1)));
-          const viewport = page.getViewport({ scale });
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.round(viewport.width));
-          canvas.height = Math.max(1, Math.round(viewport.height));
-          await page.render({ canvas, viewport }).promise;
-          const pageUrl = await new Promise<string>((resolve) => {
-            canvas.toBlob(
-              (blob) => {
-                resolve(blob ? URL.createObjectURL(blob) : canvas.toDataURL("image/png"));
-              },
-              "image/png"
-            );
-          });
-          pages.push(pageUrl);
-        } finally {
-          page.cleanup();
-        }
-      }
-      const result = { pageCount, pages };
-      setPdfPreviewCached(cacheKey, result);
-      return result;
-    } catch (err) {
-      for (const p of pages) {
-        if (p.startsWith("blob:")) URL.revokeObjectURL(p);
-      }
-      throw err;
-    } finally {
-      await loadingTask.destroy().catch(() => {});
-    }
+    const { renderPdfPages } = await import("./pdf_preview");
+    const result = await renderPdfPages(bytes);
+    setPdfPreviewCached(cacheKey, result);
+    return result;
   })().finally(() => {
     pdfPreviewLoadingPromises.delete(cacheKey);
   });
-
   pdfPreviewLoadingPromises.set(cacheKey, taskPromise);
   return taskPromise;
 }
 
 async function extractPdfTextFromBytes(bytes: Uint8Array): Promise<string> {
   try {
-    const [pdfjs, workerMod] = await Promise.all([
-      import("pdfjs-dist"),
-      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
-    ]);
-    if (!pdfWorkerConfigured) {
-      pdfjs.GlobalWorkerOptions.workerSrc = workerMod.default;
-      pdfWorkerConfigured = true;
-    }
-    const loadingTask = pdfjs.getDocument({ data: bytes });
-    try {
-      const pdf = await loadingTask.promise;
-      const maxPages = Math.min(pdf.numPages, 60);
-      const chunks: string[] = [];
-      let totalLen = 0;
-      for (let pageNum = 1; pageNum <= maxPages; pageNum += 1) {
-        const page = await pdf.getPage(pageNum);
-        try {
-          const tc = await page.getTextContent();
-          const line = (tc.items as Array<{ str?: string }>)
-            .map((it) => it?.str ?? "")
-            .join(" ")
-            .replace(/\s+/g, " ")
-            .trim();
-          if (line) {
-            const part = `--- 第 ${pageNum} 页 ---\n${line}`;
-            chunks.push(part);
-            totalLen += part.length;
-            if (totalLen >= 50_000) break;
-          }
-        } finally {
-          page.cleanup();
-        }
-      }
-      if (pdf.numPages > maxPages && chunks.length > 0) {
-        chunks.push(`...（PDF 共 ${pdf.numPages} 页，已提取前 ${maxPages} 页）`);
-      }
-      return chunks.join("\n\n").slice(0, 50_000);
-    } finally {
-      await loadingTask.destroy().catch(() => {});
-    }
+    const { extractPdfText } = await import("./pdf_preview");
+    return await extractPdfText(bytes);
   } catch {
     return "";
   }
 }
-
 async function extractPdfTextFromBase64(dataBase64: string): Promise<string> {
   if (!dataBase64.trim()) return "";
   return extractPdfTextFromBytes(base64ToUint8Array(dataBase64));
